@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>World Atlas – Territory Creator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.0.0/dist/maplibre-gl.css">
+<meta name="theme-color" content="#060b14">
+<style>
+:root{--bg:#060b14;--pan:rgba(12,20,32,.82);--pan2:rgba(255,255,255,.045);--line:rgba(255,255,255,.085);--ink:#e8eff8;--mut:#8b9fb6;--acc:#3fb6ff;--acc2:#8b5cf6;--ok:#2fd39a;--warn:#ffb020;--bad:#ff5d6c;--sel:#ffd23f;--sh:0 14px 44px rgba(0,0,0,.5);--bl:saturate(170%) blur(18px)}
+[data-theme=light]{--bg:#dce6f0;--pan:rgba(255,255,255,.86);--pan2:rgba(12,40,80,.045);--line:rgba(12,40,80,.11);--ink:#13202f;--mut:#5b6c80;--acc:#0a6fd6;--acc2:#6d4aff;--sel:#e8590c;--sh:0 12px 34px rgba(20,40,70,.18)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:13px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--pan2);border:1px solid var(--line);border-radius:9px;padding:6px 11px;cursor:pointer;min-height:32px;transition:border-color .15s,background .15s,transform .1s}
+button:hover{border-color:var(--acc)}button:active{transform:translateY(1px)}
+button.pri{background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent;color:#fff;font-weight:600;box-shadow:0 4px 16px rgba(63,182,255,.28)}
+button.dan{color:var(--bad)}button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{background:rgba(127,140,160,.08);border:1px solid var(--line);border-radius:9px;padding:7px 9px;min-height:34px;width:100%;outline:none;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(63,182,255,.2)}
+select option{background:#101a28;color:#e8eff8}[data-theme=light] select option{background:#fff;color:#13202f}
+input[type=checkbox],input[type=radio]{width:auto;min-height:0;accent-color:var(--acc)}input[type=color]{padding:2px;width:44px;height:34px}input[type=range]{padding:0;accent-color:var(--acc)}
+label{display:block;color:var(--mut);font-size:12px}label input,label select,label textarea{margin-top:3px;color:var(--ink);font-size:13px}
+label.row{display:flex;gap:9px;align-items:center;margin:6px 0;color:var(--ink);font-size:13px}
+.hidden{display:none!important}
+.glass{background:var(--pan);-webkit-backdrop-filter:var(--bl);backdrop-filter:var(--bl);border:1px solid var(--line);box-shadow:var(--sh)}
+#map{position:fixed;inset:0;background:radial-gradient(1200px 800px at 65% 30%,#14294b 0%,#070d18 55%,#02050a 100%)}
+[data-theme=light] #map{background:radial-gradient(1200px 800px at 65% 30%,#f6f9fc 0%,#d7e3ef 60%,#c2d2e2 100%)}
+#map::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;background-size:360px 360px;background-image:radial-gradient(1px 1px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 72% 62%,#fff,transparent),radial-gradient(1.5px 1.5px at 40% 82%,#fff,transparent),radial-gradient(1px 1px at 86% 18%,#fff,transparent),radial-gradient(1px 1px at 9% 76%,#fff,transparent),radial-gradient(1px 1px at 55% 12%,#fff,transparent),radial-gradient(1px 1px at 33% 52%,#fff8,transparent)}
+[data-theme=light] #map::before{display:none}
+#top{position:fixed;top:10px;left:10px;right:10px;height:56px;display:flex;align-items:center;gap:7px;padding:0 10px;border-radius:18px;z-index:20}
+.brand{display:flex;align-items:center;gap:9px;white-space:nowrap;margin-right:4px}.brand svg{width:32px;height:32px;flex:none;filter:drop-shadow(0 2px 10px rgba(63,182,255,.45))}
+.brand b{display:block;font-weight:800;letter-spacing:.07em;font-size:13px;background:linear-gradient(90deg,var(--ink),var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent}.brand span{display:block;font-size:10.5px;color:var(--mut)}
+.ib{width:36px;min-width:36px;padding:0;font-size:16px;display:inline-flex;align-items:center;justify-content:center}.ib.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border-color:transparent}
+.search{position:relative;flex:1;max-width:520px}.search input{padding-left:34px;border-radius:12px;height:38px}
+.search::before{content:"⌕";position:absolute;left:12px;top:6px;font-size:18px;color:var(--mut);pointer-events:none;z-index:1}
+.dd{position:absolute;top:44px;left:0;right:0;border-radius:14px;max-height:60vh;overflow:auto;z-index:30;background:var(--pan);-webkit-backdrop-filter:var(--bl);backdrop-filter:var(--bl);border:1px solid var(--line);box-shadow:var(--sh)}
+.dd div{padding:9px 12px;cursor:pointer;border-bottom:1px solid var(--line)}.dd div:hover,.dd div.act{background:rgba(63,182,255,.14)}.dd small{color:var(--mut);display:block}
+.modes{display:flex;border:1px solid var(--line);border-radius:11px;padding:2px;gap:2px;background:var(--pan2)}.modes button{border:0;border-radius:9px;background:transparent;min-height:30px}.modes button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff}
+#scenSel{width:165px;height:38px}
+.acct{display:flex;align-items:center;gap:8px;border-radius:22px;padding:3px 12px 3px 3px;min-height:38px;white-space:nowrap;max-width:190px}
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:12px;color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc2));flex:none}
+.acct span{overflow:hidden;text-overflow:ellipsis}
+#crumb{position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:15;border-radius:20px;padding:6px 14px;white-space:nowrap;max-width:56vw;overflow:auto}
+#crumb:empty{display:none}#crumb a{color:var(--acc);cursor:pointer;text-decoration:none;font-weight:600}#crumb b{margin:0 6px;color:var(--mut)}
+#left{position:fixed;top:76px;bottom:52px;left:10px;width:356px;border-radius:18px;z-index:12;display:flex;flex-direction:column;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .2s;overflow:hidden}
+body.lc #left{transform:translateX(calc(-100% - 24px));opacity:0;pointer-events:none}
+#tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:10px;border-bottom:1px solid var(--line)}
+#tabs button{padding:5px 2px;min-height:46px;font-size:10px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:11px}
+#tabs button i{font-style:normal;font-size:15px}#tabs button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border-color:transparent}
+#sec{overflow:auto;padding:12px 14px 40px;flex:1}
+#sec h2{font-size:17px;margin:2px 0 10px;font-weight:800;letter-spacing:-.01em}#sec h3,#det h3{font-size:12px;margin:16px 0 6px;color:var(--mut);font-weight:700}
+.box{background:var(--pan2);border:1px solid var(--line);border-radius:13px;padding:10px;margin:8px 0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.lst{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:13px;background:var(--pan2)}
+.it{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid var(--line);cursor:pointer}.it:last-child{border-bottom:0}.it:hover{background:rgba(63,182,255,.1)}.it .grow{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip{display:inline-block;font-size:11px;border-radius:10px;padding:0 7px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.chip.ok{color:var(--ok);border-color:var(--ok)}.chip.no{color:var(--bad);border-color:var(--bad)}.chip.w{color:var(--warn);border-color:var(--warn)}
+.note{color:var(--mut);font-size:12px}.warnb{border-left:3px solid var(--warn);padding:7px 10px;background:var(--pan2);border-radius:7px;margin:6px 0}
+.badb{border-left:3px solid var(--bad);padding:7px 10px;background:var(--pan2);border-radius:7px;margin:6px 0}
+.sw{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:8px 0}.sw i{display:block;height:26px;border-radius:8px;cursor:pointer;border:1px solid rgba(0,0,0,.2);transition:transform .12s}.sw i:hover{transform:scale(1.12)}
+table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{height:7px;border-radius:4px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+#right{position:fixed;top:76px;right:58px;width:346px;max-height:calc(100% - 136px);overflow:auto;border-radius:18px;z-index:12;padding:16px;animation:pop .22s ease}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}
+#right .x{position:absolute;top:10px;right:10px;width:30px;min-height:30px;padding:0;border-radius:50%}
+#det h2{margin:0 34px 2px 0;font-size:20px;font-weight:800;letter-spacing:-.015em}
+.kv{display:grid;grid-template-columns:118px 1fr;gap:5px 10px}.kv span:nth-child(odd){color:var(--mut)}
+.stat3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.stat3 div{background:var(--pan2);border:1px solid var(--line);border-radius:12px;padding:8px 9px}.stat3 b{display:block;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}.stat3 small{color:var(--mut);font-size:10.5px}
+.flag{height:18px;vertical-align:middle;border-radius:3px;margin-right:5px}
+#drawbar{position:fixed;top:120px;left:50%;transform:translateX(-50%);z-index:16;border:1.5px solid var(--acc)!important;border-radius:15px;padding:8px 12px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:94vw}
+#status{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;height:32px;display:flex;gap:14px;align-items:center;padding:0 16px;border-radius:16px;font-size:11.5px;color:var(--mut);z-index:20;white-space:nowrap;overflow:hidden;max-width:calc(100% - 420px)}
+#status b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}#busy{color:var(--warn)}
+#toast{position:fixed;bottom:54px;left:50%;transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+#toast div{background:var(--pan);-webkit-backdrop-filter:var(--bl);backdrop-filter:var(--bl);border:1px solid var(--line);border-left:4px solid var(--acc);padding:9px 14px;border-radius:11px;box-shadow:var(--sh);max-width:90vw;animation:pop .2s}
+#toast div.e{border-left-color:var(--bad)}#toast div.w{border-left-color:var(--warn)}
+#modal{position:fixed;inset:0;background:rgba(3,6,12,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);z-index:80;display:flex;align-items:center;justify-content:center;padding:12px}
+.mbox{background:var(--pan);-webkit-backdrop-filter:var(--bl);backdrop-filter:var(--bl);border:1px solid var(--line);border-radius:18px;padding:18px;width:min(560px,100%);max-height:88vh;overflow:auto;box-shadow:var(--sh);animation:pop .2s}
+.mbox h3{margin:0 0 10px}.mact{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+pre{background:rgba(127,140,160,.1);padding:9px;border-radius:9px;overflow:auto;white-space:pre-wrap;font-size:12px}
+.fatal{padding:30px;max-width:640px;margin:60px auto;font-size:15px}
+#fail{position:fixed;top:130px;left:50%;transform:translateX(-50%);z-index:40;width:min(520px,92vw);border:2px solid var(--bad)!important;border-radius:16px;padding:14px}
+#fail h3{margin:0 0 6px;color:var(--bad)}
+#legend{position:fixed;left:378px;bottom:52px;z-index:11;border-radius:14px;padding:9px 13px;font-size:11px;line-height:1.75;transition:left .3s cubic-bezier(.2,.8,.2,1)}
+body.lc #legend{left:10px}#legend i{display:inline-block;width:26px;height:0;vertical-align:middle;margin-right:7px}#legend i.sq{width:14px;height:10px;border-radius:3px;margin-right:9px;border:0!important}
+#auth{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(900px 600px at 50% 115%,rgba(63,182,255,.2),transparent 60%),linear-gradient(180deg,rgba(3,6,12,.05),rgba(3,6,12,.5))}
+.authcard{width:min(410px,100%);border-radius:24px;padding:26px 24px 18px;animation:pop .4s ease}
+.authcard .logo{display:flex;align-items:center;gap:12px;margin-bottom:4px}.authcard .logo svg{width:48px;height:48px;filter:drop-shadow(0 4px 14px rgba(63,182,255,.5))}
+.authcard h1{font-size:23px;margin:0;font-weight:800;letter-spacing:.06em;background:linear-gradient(90deg,var(--ink),var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent}
+.authcard .sub{color:var(--mut);margin:4px 0 16px}
+.atabs{display:flex;gap:4px;padding:3px;border-radius:13px;background:var(--pan2);border:1px solid var(--line);margin-bottom:12px}.atabs button{flex:1;border:0;background:transparent}.atabs button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff}
+.authcard label{margin:9px 0}.authcard .pri{width:100%;height:44px;margin-top:10px;font-size:14px}
+.authcard .guest{display:block;width:100%;margin-top:8px;background:transparent;border:0;color:var(--mut);text-decoration:underline}
+.aerr{color:var(--bad);min-height:18px;font-size:12px;margin-top:6px}
+.spin{width:36px;height:36px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:sp .9s linear infinite;margin:20px auto}@keyframes sp{to{transform:rotate(360deg)}}
+#zenExit{position:fixed;top:12px;right:12px;z-index:30;display:none}
+body.zen #top,body.zen #left,body.zen #right,body.zen #status,body.zen #legend,body.zen #crumb,body.zen .maplibregl-ctrl-top-right{display:none!important}body.zen #zenExit{display:inline-flex}
+.dwrap{display:flex;gap:14px;align-items:center}.donut{width:150px;height:150px;flex:none}.donut .dt{font-size:28px;font-weight:800;fill:var(--ink)}.donut .ds{font-size:11px;fill:var(--mut)}
+.dleg{font-size:11.5px;line-height:1.75;flex:1;min-width:0}.dleg div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.hrow{display:grid;grid-template-columns:90px 1fr 70px;gap:8px;align-items:center;font-size:11.5px;margin:4px 0}.hrow .tr{height:9px;border-radius:5px;background:var(--pan2);overflow:hidden}.hrow .tr i{display:block;height:100%;border-radius:5px}.hrow span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.wd{border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:10px;background:linear-gradient(160deg,rgba(63,182,255,.08),rgba(139,92,246,.06))}
+.wd a{color:var(--acc)}
+.maplibregl-ctrl-top-right{top:72px!important;right:2px}
+.maplibregl-ctrl-bottom-right{bottom:46px}
+.maplibregl-ctrl-group{background:var(--pan)!important;-webkit-backdrop-filter:var(--bl);backdrop-filter:var(--bl);border:1px solid var(--line);border-radius:13px!important;box-shadow:var(--sh)!important;overflow:hidden}
+.maplibregl-ctrl-group button{min-height:0;border-radius:0;background:transparent;width:34px;height:34px;border:0}
+[data-theme=dark] .maplibregl-ctrl-group button span{filter:invert(1)}
+.maplibregl-ctrl-scale{background:var(--pan)!important;color:var(--ink)!important;border-color:var(--ink)!important}
+.maplibregl-ctrl-attrib{font-size:10px;background:var(--pan)!important;color:var(--mut)}.maplibregl-ctrl-attrib a{color:var(--mut)}
+@media(max-width:820px){
+ #top{left:6px;right:6px;top:6px;height:50px;gap:5px;padding:0 6px;border-radius:15px}
+ .brand div,#scenSel,.acct span,#top .modes,#top [data-act=redo],#top [data-act=help]{display:none!important}.brand{margin:0}.acct{padding:3px}
+ #left{top:62px;left:6px;bottom:46px;width:calc(100vw - 12px);max-width:420px}
+ #right{left:6px;right:6px;width:auto;top:auto;bottom:46px;max-height:50vh;border-radius:20px}
+ #crumb{top:62px;max-width:94vw}#legend{display:none}
+ #status{bottom:6px;max-width:calc(100% - 12px);gap:10px}#status .hm{display:none}
+ .maplibregl-ctrl-top-right{top:60px!important}
+ button{min-height:38px}
+}
+</style>
+</head>
+<body>
+<header id="top" class="glass">
+  <button id="bMenu" class="ib" title="Paneli aç/kapat">☰</button>
+  <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3fb6ff"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><circle cx="24" cy="24" r="20" fill="none" stroke="url(#lg)" stroke-width="3"/><ellipse cx="24" cy="24" rx="9" ry="20" fill="none" stroke="url(#lg)" stroke-width="1.8"/><path d="M5.5 17h37M5.5 31h37" stroke="url(#lg)" stroke-width="1.8"/><path d="M26 9l8 5-2 7 5 4-5 9-6-3 1-8-5-4z" fill="url(#lg)" opacity=".9"/></svg><div><b>WORLD ATLAS</b><span>Territory Creator</span></div></div>
+  <div class="search"><input id="q" placeholder="Ülke, il, ilçe, mahalle ara… veya 41.01, 28.97" autocomplete="off"><div id="qres" class="dd hidden"></div></div>
+  <div class="modes"><button data-act="mode" data-v="real">Gerçek</button><button data-act="mode" data-v="alt">Alternatif</button></div>
+  <select id="scenSel" title="Aktif proje"></select>
+  <button class="ib" data-act="undo" title="Geri al (Ctrl+Z)">↶</button>
+  <button class="ib" data-act="redo" title="Yinele (Ctrl+Y)">↷</button>
+  <button class="ib" id="bMulti" data-act="multi" title="Çoklu seçim (veya Shift/Ctrl + tıkla)">⧉</button>
+  <button class="ib" data-act="zen" title="Tam ekran harita">⛶</button>
+  <button class="ib" data-act="help" title="Kullanım kılavuzu">?</button>
+  <button id="acct" class="acct" data-act="acct" title="Hesabım"></button>
+</header>
+<button id="zenExit" class="ib glass" data-act="zen" title="Arayüzü göster">✕</button>
+<div id="crumb" class="glass"></div>
+<aside id="left" class="glass"><nav id="tabs"></nav><div id="sec"></div></aside>
+<main id="map"></main>
+<aside id="right" class="glass hidden"><button class="x" data-act="closeR">×</button><div id="det"></div></aside>
+<div id="drawbar" class="glass hidden"></div>
+<footer id="status" class="glass"><span class="hm">Konum: <b id="sCoord">—</b></span><span>Zoom: <b id="sZoom">—</b></span><span class="hm">Mod: <b id="sMode">—</b></span><span id="sHover"></span><span id="busy"></span><span id="sSave"></span></footer>
+<div id="legend" class="glass"></div>
+<div id="fail" class="glass hidden"></div>
+<div id="auth" class="hidden"><div class="authcard glass" id="authCard"></div></div>
+<div id="toast"></div>
+<div id="modal" class="hidden"><div class="mbox"><div id="mbody"></div><div class="mact" id="mact"></div></div></div>
+<input type="file" id="file" class="hidden">
+<input type="file" id="flagFile" accept="image/*" class="hidden">
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.0.0/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.1.0/turf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+if(!window.maplibregl||!window.turf){
+  document.body.innerHTML='<div class="fatal"><h2>Harita kütüphaneleri yüklenemedi</h2><p>Bu uygulama ilk açılışta MapLibre GL JS ve Turf.js kütüphanelerini cdn.jsdelivr.net üzerinden indirir. İnternet bağlantısını kontrol edip sayfayı yenileyin.</p><p>Not: Dosyayı yerel bir web sunucusu üzerinden açmanız önerilir (README → Kurulum).</p></div>';
+  return;
+}
+
+/* ================= yardımcılar ================= */
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const gid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const fmtN=n=>n==null||isNaN(n)?'—':Math.round(n).toLocaleString('tr-TR');
+const fmtA=m2=>m2==null||isNaN(m2)?'—':(m2/1e6).toLocaleString('tr-TR',{maximumFractionDigits:m2<1e8?2:0})+' km²';
+const norm=s=>String(s||'').toLocaleLowerCase('tr').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ı/g,'i');
+const clone=o=>JSON.parse(JSON.stringify(o));
+const EMPTY={type:'FeatureCollection',features:[]};
+function toast(msg,kind,ms){const d=document.createElement('div');d.textContent=msg;if(kind)d.className=kind;$('#toast').append(d);setTimeout(()=>d.remove(),ms||4200)}
+let busyN=0;const busyMsgs=new Map();
+function busy(key,msg){if(msg){busyMsgs.set(key,msg)}else busyMsgs.delete(key);$('#busy').textContent=busyMsgs.size?'⟳ '+[...busyMsgs.values()].join(' · '):''}
+
+/* ================= IndexedDB ================= */
+const DB={db:null,ok:false};
+function idbOpen(){return new Promise(res=>{let over=false;const to=setTimeout(()=>{over=true;DB.ok=false;res(false)},4000);const done=v=>{clearTimeout(to);if(!over)res(v)};try{const r=indexedDB.open('world-atlas-tc',1);r.onupgradeneeded=()=>{const d=r.result;for(const n of ['geo','scen','meta'])if(!d.objectStoreNames.contains(n))d.createObjectStore(n)};r.onsuccess=()=>{if(over){try{r.result.close()}catch(e){}return}DB.db=r.result;DB.ok=true;done(true)};r.onerror=()=>done(false);r.onblocked=()=>done(false)}catch(e){done(false)}})}
+const MEM={geo:new Map(),scen:new Map(),meta:new Map()};
+function memReq(s,fn){const st=MEM[s];const fake={get:k=>({result:st.get(k)}),put:(v,k)=>{st.set(k,v);return{result:k}},delete:k=>{st.delete(k);return{}},getAllKeys:()=>({result:[...st.keys()]}),getAll:()=>({result:[...st.values()]})};return fn(fake).result}
+function idbReq(s,m,fn){return new Promise((res,rej)=>{if(!DB.ok)return res(memReq(s,fn));try{const tx=DB.db.transaction(s,m);const r=fn(tx.objectStore(s));tx.oncomplete=()=>res(r.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)}catch(e){rej(e)}})}
+const idbGet=(s,k)=>idbReq(s,'readonly',st=>st.get(k)).catch(()=>undefined);
+const idbPut=(s,k,v)=>idbReq(s,'readwrite',st=>st.put(v,k)).catch(e=>{toast('Kayıt hatası: '+e,'e')});
+const idbDel=(s,k)=>idbReq(s,'readwrite',st=>st.delete(k)).catch(()=>{});
+const idbKeys=s=>idbReq(s,'readonly',st=>st.getAllKeys()).then(r=>r||[]).catch(()=>[]);
+const idbAll=s=>idbReq(s,'readonly',st=>st.getAll()).then(r=>r||[]).catch(()=>[]);
+
+/* ================= sabitler ================= */
+const NE='https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/';
+const TIER_LBL=['Ülke','1. seviye (eyalet / il / bölge)','2. seviye (ilçe / county / prefecture)','3. seviye (belediye / county / township)','4+ seviye (mahalle / köy / yerel)'];
+const TIER_SHORT=['Ülke','ADM1','ADM2','ADM3','ADM4+'];
+const TIER_MINZ=[0,2.5,5,7,9];
+// Yalnızca emin olunan ülke-seviye adları (geoBoundaries ADM kodları için)
+const GB_NAMES={TUR:{1:'İl',2:'İlçe'},USA:{1:'Eyalet (State)',2:'County'},CHN:{1:'Eyalet düzeyi birim',2:'Prefecture',3:'County'}};
+// OSM admin_level ipuçları (OSM wiki ülke tablosu); kullanıcı yine de seçebilir
+const OSM_HINTS={TUR:[[4,'İl'],[6,'İlçe'],[8,'Mahalle / Köy']],DEU:[[4,'Land'],[6,'Landkreis / Kreisfreie Stadt'],[8,'Gemeinde']],USA:[[4,'State'],[6,'County'],[8,'City / Town']],FRA:[[4,'Région'],[6,'Département'],[8,'Commune']],CHN:[[4,'Province'],[5,'Prefecture'],[6,'County'],[8,'Township']]};
+const GB_ISO_FIX={KOS:'XKX'};
+const PALETTE=['#e63946','#f4a261','#e9c46a','#2a9d8f','#264653','#457b9d','#1d3557','#8338ec','#ff006e','#fb5607','#ffbe0b','#3a86ff','#06d6a0','#118ab2','#8d99ae','#6d597a'];
+const ENT_TYPES=['Ülke','Egemen devlet','Yapay devlet / mikro ulus','Federasyon','Federal devlet','Federasyon üyesi','Konfederasyon','Özerk bölge','Bağımlı bölge','Denizaşırı toprak','Eyalet','Bölge','Vilayet','İl','Şehir','Belediye','İlçe','Bucak','Kasaba','Köy','Mahalle','Yerel idari birim'];
+const TH={dark:{bg:'#0b1622',land:'#1c2836',l0:'#ffffff',l1:'#ffb020',l2:'#4cc2ff',l3:'#c77dff',l4:'#7ee081',cas:'#05090f',lake:'#0d1f30',river:'#2d6a99',txt:'#e8eef6',halo:'#0b1622',sel:'#ffd23f',hov:'#4cc2ff',isl:'#1c2836',hs:'#000510',hh:'#5f86b5'},
+          light:{bg:'#c8deef',land:'#f5f2ea',l0:'#111111',l1:'#d9480f',l2:'#1971c2',l3:'#7b2cbf',l4:'#2b8a3e',cas:'#ffffff',lake:'#c8deef',river:'#78aad3',txt:'#1d232b',halo:'#ffffff',sel:'#e8590c',hov:'#0b6bcb',isl:'#f5f2ea',hs:'#5b6878',hh:'#ffffff'}};
+const DEF_SET={theme:'dark',auto:true,cascade:false,innerDefault:true,secedeDefault:true,online:true,overpass:'https://overpass-api.de/api/interpreter',
+  fbcfg:'',lay:{t0:1,t1:1,t2:1,t3:1,t4:1,u:1,e:1,osm:0,sea:1,lakes:1,rivers:0,isl:0,mtn:0,lab:1,globe:1,hill:1,sat:0,tint:1,stat:1,fed:0,mu:0}};
+const FED=new Set(['USA','CAN','MEX','BRA','ARG','VEN','DEU','AUT','CHE','BEL','BIH','RUS','IND','PAK','NPL','MYS','AUS','NGA','ETH','SOM','SSD','SDN','IRQ','ARE','COM','FSM','KNA']);
+const TINT=['#ff8a65','#ffd54f','#81c784','#4fc3f7','#ba68c8','#f06292','#4db6ac','#aed581','#9575cd','#ffb74d','#64b5f6','#e57373'];
+function stOf(p){const T=p.TYPE||'';if(/Disputed|Indeterminate/.test(T))return'disp';if(/Dependency|Lease/.test(T)||(T==='Country'&&p.SOVEREIGNT&&p.ADMIN&&p.SOVEREIGNT!==p.ADMIN))return'dep';return'sov'}
+
+/* ================= durum ================= */
+const S={
+  reg:new Map(),           // uid -> bölge kaydı
+  tierF:[[],[],[],[],[]],  // kaynak başına özellikler
+  ds:new Map(),            // veri seti anahtarı -> meta
+  gbMeta:{},               // iso -> {levels:{1:meta|null,...}, state}
+  nodata:[],               // açıkça "veri yok" kayıtları
+  sel:[], multi:false, mode:'alt', focus:null,
+  set:clone(DEF_SET), scens:[], sc:null, undo:[], redo:[],
+  sec:'world', hover:null, inflight:new Set(), failed:new Set(), cfilter:'', statSort:'area', adminIso:null,
+  form:null, editEnt:null, qualityHTML:'', wd:new Map(), wdBusy:new Set()
+};
+let map;
+
+/* ================= coğrafi yardımcılar ================= */
+const feat=(g,p)=>({type:'Feature',properties:p||{},geometry:g});
+function U(a,b){if(!a)return b?clone(b):null;if(!b)return a;try{const r=turf.union(turf.featureCollection([feat(a),feat(b)]));return r?r.geometry:a}catch(e){console.warn('union',e);S.geoErr=(S.geoErr||0)+1;return a}}
+function Dif(a,b){if(!a)return null;if(!b)return a;try{if(!bbHit(turf.bbox(a),turf.bbox(b)))return a;const r=turf.difference(turf.featureCollection([feat(a),feat(b)]));return r?r.geometry:null}catch(e){console.warn('diff',e);S.geoErr=(S.geoErr||0)+1;return a}}
+function Int(a,b){try{const r=turf.intersect(turf.featureCollection([feat(a),feat(b)]));return r?r.geometry:null}catch(e){return null}}
+const bbHit=(a,b)=>!(a[2]<b[0]||b[2]<a[0]||a[3]<b[1]||b[3]<a[1]);
+const area=g=>{try{return g?turf.area(feat(g)):null}catch(e){return null}};
+function labelPt(g){try{return turf.pointOnFeature(feat(g)).geometry.coordinates}catch(e){try{const b=turf.bbox(g);return[(b[0]+b[2])/2,(b[1]+b[3])/2]}catch(_){return[0,0]}}}
+function polyCount(g){return g?(g.type==='Polygon'?1:g.type==='MultiPolygon'?g.coordinates.length:0):0}
+function vertexCount(g){let n=0;const P=g.type==='Polygon'?[g.coordinates]:g.coordinates;for(const p of P)for(const r of p)n+=r.length;return n}
+
+/* ================= kayıt (registry) ================= */
+function addRegion(r){ // r: {uid,tier,name,iso,parent,ds,lvl,geom,pop,popY,src,date,lic,extra}
+  if(!r.geom||!/Polygon/.test(r.geom.type))return false;
+  if(S.reg.has(r.uid))return false;
+  r.bb=turf.bbox(r.geom);r.lp=labelPt(r.geom);
+  S.reg.set(r.uid,r);S.tierF[r.tier].push(feat(r.geom,Object.assign({uid:r.uid,n:r.name},r.fp||{})));
+  return true;
+}
+function removeDataset(key){
+  const uids=new Set([...S.reg.values()].filter(r=>r.ds===key).map(r=>r.uid));
+  for(const u of uids)S.reg.delete(u);
+  for(let t=0;t<5;t++)S.tierF[t]=S.tierF[t].filter(f=>!uids.has(f.properties.uid));
+  S.ds.delete(key);
+  for(let t=0;t<5;t++)setTier(t);
+  S.sel=S.sel.filter(u=>!uids.has(u));
+  saveLoadedList();refresh();
+}
+function setTier(t){const s=map&&map.getSource('src-'+t);if(!s)return;if(t>=2)for(const f of S.tierF[t]){const r=getR(f.properties.uid);const pr=r&&r.parent&&getR(r.parent);f.properties.pc=(pr&&pr.tc)||null}s.setData({type:'FeatureCollection',features:S.tierF[t]})}
+function colorTier(iso,t){const rs=[...S.reg.values()].filter(r=>r.iso===iso&&r.tier===t).sort((a,b)=>a.lp[0]-b.lp[0]);const done=[];
+  for(const r of rs){const used=new Set();for(const o of done)if(bbHit(o.bb,r.bb))used.add(o.tc);r.tc=TINT.find(x=>!used.has(x))||TINT[done.length%TINT.length];done.push(r)}}
+const getR=uid=>S.reg.get(uid);
+function customOf(uid){return S.sc?S.sc.custom.find(c=>c.uid===uid):null}
+function mirrorOf(iso){return S.sc?S.sc.entities.find(e=>e.mirrorOf===iso):null}
+function geomOf(uid){
+  if(uid.startsWith('A0:')){const m=mirrorOf(uid.slice(3));if(m&&S.mode==='alt')return m.g}
+  const c=customOf(uid);if(c)return c.geom;const r=getR(uid);return r?r.geom:null;
+}
+function nameOf(uid){
+  const c=customOf(uid);if(c)return c.name;
+  const p=S.mode==='alt'&&S.sc&&S.sc.paint[uid];if(p&&p.nm)return p.nm;
+  const r=getR(uid);if(r)return r.name;
+  for(const e of (S.sc?S.sc.entities:[]))if(e.names&&e.names[uid])return e.names[uid];
+  return uid;
+}
+function tierOf(uid){const c=customOf(uid);if(c)return 'u';const r=getR(uid);return r?r.tier:null}
+function isoOf(uid){const c=customOf(uid);if(c)return c.iso||null;const r=getR(uid);return r?r.iso:null}
+function srcOf(uid){const t=tierOf(uid);return t==null?null:'src-'+t}
+function lvlName(r){if(!r)return'Kullanıcı bölgesi';return r.lvl||TIER_SHORT[r.tier]}
+function chain(uid){const out=[];let r=getR(uid)||customOf(uid);let g=0;while(r&&r.parent&&g++<10){out.unshift(r.parent);r=getR(r.parent)||customOf(r.parent)}return out}
+function childrenOf(uid){const o=[];for(const r of S.reg.values())if(r.parent===uid)o.push(r);return o}
+function descendants(uid,acc=[]){for(const c of childrenOf(uid)){acc.push(c.uid);descendants(c.uid,acc)}return acc}
+function countryOf(uid){if(uid.startsWith('A0:'))return uid;const ch=chain(uid);return ch.find(u=>u.startsWith('A0:'))||(isoOf(uid)?'A0:'+isoOf(uid):null)}
+
+/* ================= ağ ================= */
+async function fetchJSON(url,opt){
+  const r=await fetch(url,opt);if(!r.ok)throw new Error('HTTP '+r.status);
+  const t=await r.text();if(t.startsWith('version https://git-lfs'))throw new Error('LFS işaretçisi');
+  return JSON.parse(t);
+}
+function gbCandidates(url,iso,adm){
+  const out=[];const m=url&&url.match(/github\.com\/wmgeolab\/geoBoundaries\/raw\/([^/]+)\/(.+)$/);
+  if(m){out.push(`https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/${m[1]}/${m[2]}`);out.push(`https://raw.githubusercontent.com/wmgeolab/geoBoundaries/${m[1]}/${m[2]}`)}
+  if(url)out.push(url);
+  out.push(`https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/main/releaseData/gbOpen/${iso}/ADM${adm}/geoBoundaries-${iso}-ADM${adm}_simplified.geojson`);
+  return [...new Set(out)];
+}
+
+/* ================= bağlantı hatası paneli ================= */
+const BAD_PROTO=!/^https?:$/.test(location.protocol);
+function showFail(err){
+  const el=$('#fail');el.classList.remove('hidden');
+  el.innerHTML=`<h3>Harita verisi indirilemedi</h3><p>Hata: <code>${esc(err)}</code></p>
+  ${BAD_PROTO?`<p><b>Sebep büyük ihtimalle bu:</b> Sayfa <code>${esc(location.protocol)}</code> adresinden açılmış. Telefonlar (ve bazı tarayıcılar) dosya olarak açılan sayfaların internetten veri çekmesini engeller.</p><p><b>Çözüm:</b> Dosyayı bir web adresinden açın: tiiny.host, Netlify Drop veya GitHub Pages'e yükleyin, sonra verilen <code>https://</code> bağlantısını açın. Bilgisayarda: klasörde <code>python -m http.server</code> çalıştırıp <code>http://localhost:8000</code> açın.</p>`
+  :`<p>İnternet bağlantısını kontrol edin. Kurum/okul ağı GitHub veya jsDelivr'ı engelliyor olabilir.</p>`}
+  <div class="btns"><button class="pri" data-act="retryC">Tekrar dene</button><button data-act="imp">Ülke dosyası yükle (GeoJSON)</button><button data-act="closeFail">Kapat</button></div>`;
+}
+/* ================= veri yükleme: ülkeler ================= */
+async function loadCountries(){
+  busy('c','Ülke sınırları yükleniyor');
+  let pkt=await idbGet('geo','ne:countries');
+  if(!pkt){
+    try{
+      const fc=await fetchJSON(NE+'ne_50m_admin_0_countries.geojson');
+      pkt={key:'ne:countries',kind:'ne',fc,src:'Natural Earth 1:50m Admin 0 – Countries',lic:'Kamu malı (Public Domain)',date:'Natural Earth güncel sürüm (GitHub master)',fetched:new Date().toISOString()};
+    }catch(e){
+      try{
+        const topo=await fetchJSON('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json');
+        const fc=topojson.feature(topo,topo.objects.countries);
+        pkt={key:'ne:countries',kind:'wa',fc,src:'world-atlas 2.0.2 (Natural Earth 1:50m türevi)',lic:'Kamu malı (Natural Earth) / ISC',date:'world-atlas 2.0.2',fetched:new Date().toISOString()};
+        toast('Natural Earth ana kaynağına ulaşılamadı; yedek kaynak (world-atlas) kullanıldı – ISO kodları ve nüfus yok.','w',7000);
+      }catch(e2){busy('c');showFail((e.message||e)+' / yedek: '+(e2.message||e2));return}
+    }
+    idbPut('geo','ne:countries',pkt);
+  }
+  const seen=new Set();let i=0;
+  for(const f of pkt.fc.features){
+    const p=f.properties||{};let iso,name,pop=null,popY=null;
+    if(pkt.kind==='ne'){
+      iso=(p.ISO_A3_EH&&p.ISO_A3_EH!=='-99')?p.ISO_A3_EH:(p.ISO_A3&&p.ISO_A3!=='-99'?p.ISO_A3:p.ADM0_A3);
+      name=p.NAME_TR||p.NAME;pop=p.POP_EST>0?p.POP_EST:null;popY=p.POP_YEAR||null;
+    }else{iso=null;name=p.name||('Ülke '+f.id)}
+    let uid='A0:'+(iso||('N'+(f.id??i)));if(seen.has(uid))uid+='-'+i;seen.add(uid);i++;
+    addRegion({uid,tier:0,name,iso:iso||null,parent:null,ds:'ne:countries',lvl:p.TYPE?('Ülke · '+p.TYPE):'Ülke',geom:f.geometry,pop,popY,
+      src:pkt.src,date:pkt.date,lic:pkt.lic,fp:{st:pkt.kind==='ne'?stOf(p):'sov',fed:iso&&FED.has(iso)?1:0},extra:{en:p.NAME||p.name,cont:p.CONTINENT,sov:p.SOVEREIGNT,admin:p.ADMIN,type:p.TYPE,long:p.NAME_LONG}});
+  }
+  S.ds.set('ne:countries',{key:'ne:countries',label:'Dünya ülkeleri',src:pkt.src,lic:pkt.lic,date:pkt.date,fetched:pkt.fetched,count:pkt.fc.features.length,tier:0});
+  setTier(0);busy('c');$('#fail').classList.add('hidden');
+}
+
+/* ================= veri yükleme: geoBoundaries ================= */
+async function gbMeta(iso){
+  if(!iso)return null;
+  if(S.gbMeta[iso]&&S.gbMeta[iso].state!=='err')return S.gbMeta[iso];
+  let m=await idbGet('geo','gbmeta:'+iso);
+  if(!m){
+    busy('m'+iso,iso+' veri kapsamı sorgulanıyor');
+    try{
+      const arr=await fetchJSON(`https://www.geoboundaries.org/api/current/gbOpen/${GB_ISO_FIX[iso]||iso}/ALL/`);
+      const levels={};for(const x of (Array.isArray(arr)?arr:[arr])){const n=+String(x.boundaryType||'').replace('ADM','');if(n>=1)levels[n]=x}
+      m={iso,levels,state:'ok',fetched:new Date().toISOString()};
+      idbPut('geo','gbmeta:'+iso,m);
+    }catch(e){m={iso,levels:{},state:'err',err:e.message}}
+    busy('m'+iso);
+  }
+  S.gbMeta[iso]=m;return m;
+}
+async function loadGB(iso,adm,quiet){
+  const key=`gb:${iso}:ADM${adm}`;
+  if(S.ds.has(key)||S.inflight.has(key))return true;
+  if(S.failed.has(key)&&quiet)return false;
+  S.inflight.add(key);busy(key,`${iso} ADM${adm} yükleniyor`);
+  try{
+    let pkt=await idbGet('geo',key);
+    if(!pkt){
+      const meta=await gbMeta(iso);const gi=GB_ISO_FIX[iso]||iso;
+      let lm=meta&&meta.levels[adm];
+      if(meta&&meta.state==='ok'&&!lm){markNoData(iso,`ADM${adm}`,'geoBoundaries gbOpen bu seviye için veri yayınlamıyor');throw new Error('Bu seviyede geoBoundaries verisi yok')}
+      if(!lm){try{lm=await fetchJSON(`https://www.geoboundaries.org/api/current/gbOpen/${gi}/ADM${adm}/`)}catch(e){lm=null}}
+      let fc=null,lastErr='';
+      for(const u of gbCandidates(lm&&(lm.simplifiedGeometryGeoJSON||lm.gjDownloadURL),gi,adm)){
+        try{fc=await fetchJSON(u);if(fc&&fc.features)break}catch(e){lastErr=e.message;fc=null}
+      }
+      if(!fc)throw new Error('geoBoundaries dosyası indirilemedi ('+lastErr+')');
+      pkt={key,kind:'gb',iso,adm,fc,src:'geoBoundaries gbOpen'+(lm&&lm.boundarySource?' – kaynak: '+lm.boundarySource:''),lic:(lm&&lm.boundaryLicense)||'geoBoundaries gbOpen (CC BY 4.0 / ODbL – kayda göre)',
+        date:(lm&&(lm.boundaryYearRepresented||lm.sourceDataUpdateDate))||'bilinmiyor',fetched:new Date().toISOString()};
+      await idbPut('geo',key,pkt);
+    }
+    await ingestGB(pkt);saveLoadedList();
+    if(!quiet)toast(`${nameOf('A0:'+iso)} – ADM${adm}: ${pkt.fc.features.length} bölge yüklendi`);
+    return true;
+  }catch(e){S.failed.add(key);if(!quiet)toast(`${iso} ADM${adm}: ${e.message}`,'e',7000);return false}
+  finally{S.inflight.delete(key);busy(key);refresh()}
+}
+async function ingestGB(pkt){
+  const {iso,adm,key}=pkt;const tier=Math.min(adm,4);let n=0,i=0;
+  const lvl=(GB_NAMES[iso]&&GB_NAMES[iso][adm])?`${GB_NAMES[iso][adm]} (ADM${adm})`:`ADM${adm}`;
+  for(const f of pkt.fc.features){
+    const p=f.properties||{};
+    const uid=`GB:${iso}:${adm}:${p.shapeID||i}`;i++;
+    if(addRegion({uid,tier,name:p.shapeName||'(adsız)',iso,parent:adm===1?'A0:'+iso:null,ds:key,lvl,geom:f.geometry,src:pkt.src,date:pkt.date,lic:pkt.lic,extra:{shapeISO:p.shapeISO}}))n++;
+    if(n%300===0)await sleep(0);
+  }
+  S.ds.set(key,{key,label:`${nameOf('A0:'+iso)} – ADM${adm}`,iso,adm,src:pkt.src,lic:pkt.lic,date:pkt.date,fetched:pkt.fetched,count:pkt.fc.features.length,tier});
+  setTier(tier);linkParents(iso);applyAll();
+}
+function linkParents(iso){ // ADM(n) -> ADM(n-1) ilişkisi; nokta-çokgen testi
+  const byTier=[[],[],[],[],[]];for(const r of S.reg.values())if(r.iso===iso&&r.ds&&r.ds.startsWith('gb:'))byTier[r.tier].push(r);
+  for(let t=2;t<5;t++){
+    let pt=t-1;while(pt>=1&&!byTier[pt].length)pt--;
+    if(pt<1)continue;
+    for(const r of byTier[t]){
+      if(r.parent&&getR(r.parent))continue;
+      const P=turf.point(r.lp);let found=null;
+      for(const c of byTier[pt]){if(r.lp[0]<c.bb[0]||r.lp[0]>c.bb[2]||r.lp[1]<c.bb[1]||r.lp[1]>c.bb[3])continue;try{if(turf.booleanPointInPolygon(P,c.geom)){found=c.uid;break}}catch(e){}}
+      r.parent=found;
+    }
+  }
+  for(let t=1;t<4;t++)colorTier(iso,t);for(let t=2;t<5;t++)setTier(t);
+}
+function markNoData(iso,level,why,where){const k=(where||iso)+'|'+level;if(!S.nodata.find(x=>x.k===k))S.nodata.push({k,iso,where:where||nameOf('A0:'+iso),level,why,t:new Date().toISOString()})}
+
+/* ================= veri yükleme: OpenStreetMap (Overpass) ================= */
+function relToGeom(rel,stat){
+  const outers=[],inners=[];
+  for(const m of rel.members||[]){if(m.type!=='way'||!m.geometry)continue;const c=m.geometry.map(p=>[p.lon,p.lat]);(m.role==='inner'?inners:outers).push(c)}
+  const eq=(a,b)=>a&&b&&a[0]===b[0]&&a[1]===b[1];
+  const join=ways=>{const rings=[];const pool=ways.map(w=>w.slice());
+    while(pool.length){let r=pool.shift();let guard=0;
+      while(!eq(r[0],r[r.length-1])&&guard++<20000){let hit=false;
+        for(let i=0;i<pool.length;i++){const w=pool[i],end=r[r.length-1];
+          if(eq(w[0],end))r=r.concat(w.slice(1));else if(eq(w[w.length-1],end))r=r.concat(w.slice().reverse().slice(1));
+          else if(eq(w[w.length-1],r[0]))r=w.slice(0,-1).concat(r);else if(eq(w[0],r[0]))r=w.slice().reverse().slice(0,-1).concat(r);else continue;
+          pool.splice(i,1);hit=true;break}
+        if(!hit)break}
+      if(eq(r[0],r[r.length-1])&&r.length>=4)rings.push(r);else if(stat)stat.broken++}
+    return rings};
+  const polys=join(outers).map(o=>[o]);
+  for(const inn of join(inners)){const P=turf.point(inn[0]);const host=polys.find(p=>{try{return turf.booleanPointInPolygon(P,turf.polygon([p[0]]))}catch(e){return false}});if(host)host.push(inn)}
+  if(!polys.length)return null;
+  return polys.length===1?{type:'Polygon',coordinates:polys[0]}:{type:'MultiPolygon',coordinates:polys};
+}
+async function loadOSM(parentUid,level){
+  const pr=getR(parentUid)||customOf(parentUid);const pg=geomOf(parentUid);
+  if(!pg){toast('Üst bölgenin geometrisi yok','e');return}
+  const key=`osm:${parentUid}:${level}`;
+  if(S.ds.has(key)){toast('Bu veri zaten yüklü');return}
+  if(S.inflight.has(key))return;S.inflight.add(key);
+  const pname=nameOf(parentUid);busy(key,`OSM: ${pname} admin_level=${level}`);
+  try{
+    let pkt=await idbGet('geo',key);
+    if(!pkt){
+      const b=turf.bbox(pg);
+      const q=`[out:json][timeout:120];relation["boundary"="administrative"]["admin_level"="${level}"](${b[1]},${b[0]},${b[3]},${b[2]});out geom;`;
+      const js=await fetchJSON(S.set.overpass,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)});
+      const stat={broken:0};const feats=[];const pf=feat(pg);
+      for(const el of js.elements||[]){
+        if(el.type!=='relation')continue;const g=relToGeom(el,stat);if(!g){stat.broken++;continue}
+        let inside=false;try{inside=turf.booleanPointInPolygon(turf.point(labelPt(g)),pf)}catch(e){}
+        if(!inside)continue;
+        const t=el.tags||{};feats.push(feat(g,{id:el.id,wd:t.wikidata||'',name:t['name:tr']||t.name||'(adsız)',name_en:t['name:en']||'',pop:t.population||'',popdate:t['population:date']||'',ref:t.ref||''}));
+      }
+      pkt={key,kind:'osm',parent:parentUid,level,iso:isoOf(parentUid),fc:{type:'FeatureCollection',features:feats},broken:stat.broken,
+        src:'OpenStreetMap katkıcıları (Overpass API)',lic:'ODbL 1.0',date:'OSM canlı veri – indirme: '+new Date().toLocaleDateString('tr-TR'),fetched:new Date().toISOString()};
+      if(feats.length)await idbPut('geo',key,pkt);
+    }
+    if(!pkt.fc.features.length){
+      markNoData(isoOf(parentUid),'OSM admin_level='+level,'OpenStreetMap\'te bu bölge içinde bu seviyede idari sınır bulunamadı',[...chain(parentUid).map(nameOf),pname].join(' / '));
+      await modal(`<h3>Veri yok</h3><p><b>${esc([...chain(parentUid).map(nameOf),pname].join(' / '))}</b> içinde OSM <code>admin_level=${level}</code> seviyesinde idari sınır bulunamadı.</p><p class="note">Sistem bu seviyede bölge uydurmaz. Başka bir admin_level deneyebilir veya kendi verinizi içe aktarabilirsiniz. Kayıt veri kalite raporuna eklendi.</p>`,[{t:'Tamam',cls:'pri',v:1}]);
+      return;
+    }
+    await ingestOSM(pkt);saveLoadedList();
+    toast(`${pname}: ${pkt.fc.features.length} alt bölge yüklendi (OSM)`+(pkt.broken?` · ${pkt.broken} kapanmayan halka atlandı`:''),pkt.broken?'w':'');
+  }catch(e){toast('OSM yükleme hatası: '+e.message+' (Overpass yoğun olabilir; Ayarlar\'dan başka sunucu seçin)','e',8000)}
+  finally{S.inflight.delete(key);busy(key);refresh()}
+}
+async function ingestOSM(pkt){
+  const pr=getR(pkt.parent);const ptier=pr?pr.tier:(tierOf(pkt.parent)==='u'?1:0);
+  const tier=Math.min((typeof ptier==='number'?ptier:1)+1,4);
+  const hint=(OSM_HINTS[pkt.iso]||[]).find(h=>h[0]===pkt.level);
+  const lvl=(hint?hint[1]+' ':'')+`(OSM admin_level=${pkt.level})`;
+  for(const f of pkt.fc.features){const p=f.properties;const pop=+p.pop>0?+p.pop:null;
+    addRegion({uid:'OSM:r'+p.id,tier,name:p.name,iso:pkt.iso,parent:pkt.parent,ds:pkt.key,lvl,geom:f.geometry,pop,popY:pop?(p.popdate||'OSM etiketi, tarih yok'):null,popSrc:pop?'OSM population etiketi':null,src:pkt.src,date:pkt.date,lic:pkt.lic,extra:{en:p.name_en,ref:p.ref,wd:p.wd}})}
+  if(pr&&pr.iso&&typeof pr.tier==='number'&&!pr.tc)colorTier(pr.iso,pr.tier);
+  S.ds.set(pkt.key,{key:pkt.key,label:`${nameOf(pkt.parent)} – OSM admin_level ${pkt.level}`,iso:pkt.iso,src:pkt.src,lic:pkt.lic,date:pkt.date,fetched:pkt.fetched,count:pkt.fc.features.length,tier,broken:pkt.broken});
+  setTier(tier);applyAll();
+}
+async function ingestImport(pkt){
+  let n=0;
+  for(const f of pkt.fc.features){const p=f.properties||{};
+    if(addRegion({uid:`IMP:${pkt.key.slice(4)}:${n}`,tier:pkt.tier,name:String(p[pkt.nameKey]??('Bölge '+n)),iso:pkt.iso||null,parent:null,ds:pkt.key,lvl:'İçe aktarılan ('+TIER_SHORT[pkt.tier]+')',geom:f.geometry,src:pkt.src+' (kullanıcı içe aktarımı – doğrulanmadı)',date:pkt.date,lic:pkt.lic}))n++}
+  S.ds.set(pkt.key,{key:pkt.key,label:pkt.label,iso:pkt.iso,src:pkt.src,lic:pkt.lic,date:pkt.date,fetched:pkt.fetched,count:n,tier:pkt.tier});
+  if(pkt.iso)linkParents(pkt.iso);
+  // üst birim: nokta-çokgen
+  for(const r of S.reg.values())if(r.ds===pkt.key&&!r.parent){const P=turf.point(r.lp);for(const c of S.reg.values()){if(c.tier!==r.tier-1||r.lp[0]<c.bb[0]||r.lp[0]>c.bb[2]||r.lp[1]<c.bb[1]||r.lp[1]>c.bb[3])continue;try{if(turf.booleanPointInPolygon(P,c.geom)){r.parent=c.uid;break}}catch(e){}}}
+  setTier(pkt.tier);applyAll();
+}
+async function loadPkt(pkt){if(pkt.kind==='gb')return ingestGB(pkt);if(pkt.kind==='osm')return ingestOSM(pkt);if(pkt.kind==='imp')return ingestImport(pkt)}
+function saveLoadedList(){idbPut('meta','loaded',[...S.ds.keys()].filter(k=>k!=='ne:countries'))}
+async function restoreLoaded(){
+  const keys=await idbGet('meta','loaded')||[];
+  // önce üst seviyeler
+  keys.sort((a,b)=>(a.startsWith('osm')?1:0)-(b.startsWith('osm')?1:0)||a.localeCompare(b));
+  for(const k of keys){const pkt=await idbGet('geo',k);if(pkt)await loadPkt(pkt)}
+}
+
+/* ================= Natural Earth fiziksel katmanlar ================= */
+const PHYS={mu:'ne_50m_admin_0_map_units.geojson',lakes:'ne_50m_lakes.geojson',rivers:'ne_50m_rivers_lake_centerlines.geojson',mtn:'ne_10m_geography_regions_elevation_points.geojson',isl:'ne_10m_minor_islands.geojson'};
+const physLoaded=new Set();
+async function loadPhys(k){
+  if(physLoaded.has(k)||!PHYS[k])return;physLoaded.add(k);busy('p'+k,'Katman yükleniyor: '+k);
+  try{let fc=await idbGet('geo','ne:'+k);if(!fc){fc=await fetchJSON(NE+PHYS[k]);idbPut('geo','ne:'+k,fc)}map.getSource('src-'+k).setData(fc)}
+  catch(e){physLoaded.delete(k);toast('Katman indirilemedi ('+k+'): '+e.message,'e')}finally{busy('p'+k)}
+}
+
+/* ================= senaryo ================= */
+function newScen(name){return{id:gid('S'),type:'WA-scenario',v:1,name,owner:AUTH.user?AUTH.user.id:'guest',created:new Date().toISOString(),updated:new Date().toISOString(),paint:{},entities:[],custom:[],hidden:[],hist:[]}}
+let saveT=null,cloudT=null;
+const hhmm=()=>new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+function save(){if(!S.sc){saveSettings();return}clearTimeout(saveT);$('#sSave').textContent='Kaydediliyor…';saveT=setTimeout(saveNow,600)}
+async function saveSettings(){await idbPut('meta','settings',S.set)}
+async function saveNow(){
+  const sc=S.sc;if(!sc)return saveSettings();
+  sc.updated=new Date().toISOString();sc.owner=sc.owner||(AUTH.user?AUTH.user.id:'guest');
+  const data=JSON.parse(JSON.stringify(sc,(k,v)=>k==='G'?undefined:v));data.hist=S.undo.slice(-30);
+  await idbPut('scen',sc.id,data);await idbPut('meta','active:'+sc.owner,sc.id);await saveSettings();
+  const m=S.scens.find(x=>x.id===sc.id);if(m)Object.assign(m,scMeta(sc));
+  $('#sSave').textContent=DB.ok?'✓ Kaydedildi '+hhmm():'⚠ Tarayıcı depolaması yok – dışa aktarın';
+  if(AUTH.user&&AUTH.user.cloud){clearTimeout(cloudT);cloudT=setTimeout(()=>{$('#sSave').textContent='☁ Buluta yükleniyor…';
+    cloudPush(data).then(()=>{$('#sSave').textContent='☁ Bulutta kaydedildi '+hhmm()}).catch(e=>{$('#sSave').textContent='⚠ Bulut hatası';toast('Buluta kaydedilemedi: '+fbErr(e),'e',7000)})},2500)}
+}
+function snap(label){
+  const json=JSON.stringify(S.sc,(k,v)=>k==='G'||k==='hist'?undefined:v);
+  S.undo.push({label,t:new Date().toISOString(),json});if(S.undo.length>40)S.undo.shift();S.redo=[];
+}
+function restoreJSON(json){const keepHist=S.sc.hist;S.sc=JSON.parse(json);S.sc.hist=keepHist;S.sc.entities.forEach(e=>e.G=null);recomputeG();applyAll();save();refresh()}
+function undo(){if(!S.undo.length)return toast('Geri alınacak adım yok');const s=S.undo.pop();S.redo.push({label:s.label,t:s.t,json:JSON.stringify(S.sc,(k,v)=>k==='G'||k==='hist'?undefined:v)});restoreJSON(s.json);toast('Geri alındı: '+s.label)}
+function redo(){if(!S.redo.length)return toast('Yinelenecek adım yok');const s=S.redo.pop();S.undo.push({label:s.label,t:s.t,json:JSON.stringify(S.sc,(k,v)=>k==='G'||k==='hist'?undefined:v)});restoreJSON(s.json);toast('Yinelendi: '+s.label)}
+function gotoHist(i){const target=S.undo[i];if(!target)return;const cur=JSON.stringify(S.sc,(k,v)=>k==='G'||k==='hist'?undefined:v);
+  const dropped=S.undo.splice(i);S.redo.push({label:'(Geçmişe dönüş öncesi)',t:new Date().toISOString(),json:cur});restoreJSON(target.json);toast('“'+target.label+'” öncesine dönüldü ('+dropped.length+' adım)')}
+function ensureAlt(){if(S.mode!=='alt'){setMode('alt');toast('Değişiklikler alternatif dünya senaryosuna işleniyor; gerçek veri değişmez.','w')}}
+
+/* ================= varlık (ülke/devlet) mantığı ================= */
+function recomputeG(){
+  const memo=new Map();const ents=S.sc.entities;
+  const calc=(e,d)=>{if(memo.has(e.id))return memo.get(e.id);memo.set(e.id,e.g);let G=e.g;if(d<20)for(const c of ents)if(c.parent===e.id)G=U(G,calc(c,d+1));memo.set(e.id,G);e.G=G;return G};
+  ents.forEach(e=>calc(e,0));
+}
+function depthOf(e){let d=0,p=e;while(p&&p.parent&&d<20){p=S.sc.entities.find(x=>x.id===p.parent);d++}return d}
+function countriesHit(g){const b=turf.bbox(g);const out=[];for(const r of S.reg.values()){if(r.tier!==0||!r.iso||!bbHit(r.bb,b))continue;const I=Int(r.geom,g);if(I&&area(I)>1e5)out.push(r.iso)}return out}
+function makeMirror(iso){
+  let m=mirrorOf(iso);if(m)return m;const r=getR('A0:'+iso);if(!r)return null;
+  m={id:gid('E'),mirrorOf:iso,type:'Ülke',name:r.name,alt:'',flag:'',cap:'',lang:'',cur:'',color:PALETTE[(S.sc.entities.length*5)%PALETTE.length],bc:'#ffffff',op:0.35,desc:'Gerçek ülkenin alternatif senaryodaki kalan bölümü (otomatik oluşturuldu).',founded:'',gov:'',parent:null,members:['A0:'+iso],names:{['A0:'+iso]:r.name},showInner:false,g:clone(r.geom),lost:false,userPop:null};
+  S.sc.entities.push(m);return m;
+}
+function assign(uid,target,secede){
+  let geom=geomOf(uid);if(!geom){toast('Geometri yok (veri yüklenmemiş): '+nameOf(uid),'e');return false}
+  geom=clone(geom);
+  if(secede){const isos=isoOf(uid)?[isoOf(uid)]:countriesHit(geom);for(const iso of isos){if(uid==='A0:'+iso)continue;const m=makeMirror(iso);if(m===target)continue}}
+  for(const e of S.sc.entities){
+    if(e===target)continue;const was=e.members.includes(uid);
+    if(was)e.members=e.members.filter(x=>x!==uid);
+    if((was||secede)&&e.g){const before=e.g;e.g=Dif(e.g,geom);if(e.g!==before)e.lost=true}
+  }
+  // tamamen boşalan otomatik ayna varlıkları kaldır
+  S.sc.entities=S.sc.entities.filter(e=>!(e.mirrorOf&&(!e.g||area(e.g)<1e3)&&e!==target));
+  if(!target.members.includes(uid))target.members.push(uid);
+  target.names=target.names||{};target.names[uid]=nameOf(uid);
+  target.g=U(target.g,geom);return true;
+}
+function release(uid,e){
+  const geom=geomOf(uid);e.members=e.members.filter(x=>x!==uid);if(!geom)return;
+  const part=Int(e.g||geom,geom)||geom;e.g=Dif(e.g,geom);e.lost=true;
+  const par=e.parent&&S.sc.entities.find(x=>x.id===e.parent);
+  if(par){par.g=U(par.g,part);par.members.push(uid);par.names[uid]=nameOf(uid);return}
+  const iso=isoOf(uid);const m=iso&&mirrorOf(iso);if(m&&m!==e)m.g=U(m.g,part);
+}
+function deleteEntity(e){
+  const par=e.parent&&S.sc.entities.find(x=>x.id===e.parent);
+  if(par){par.g=U(par.g,e.g);for(const u of e.members){par.members.push(u);par.names[u]=e.names[u]}}
+  else if(e.g){const isos=new Set(e.members.map(isoOf).filter(Boolean));for(const iso of isos){const m=mirrorOf(iso);const c=getR('A0:'+iso);if(m&&m!==e&&c){const part=Int(e.g,c.geom);if(part)m.g=U(m.g,part)}}}
+  for(const c of S.sc.entities)if(c.parent===e.id)c.parent=e.parent||null;
+  S.sc.entities=S.sc.entities.filter(x=>x!==e);
+}
+function ownerOf(uid){return S.sc?S.sc.entities.find(e=>e.members.includes(uid)):null}
+function entStats(e){
+  const all=[];const walk=(x,d)=>{all.push(...x.members);if(d<20)for(const c of S.sc.entities)if(c.parent===x.id)walk(c,d+1)};walk(e,0);
+  const byT={0:0,1:0,2:0,3:0,4:0,u:0};let pop=0,popOk=true,popYears=new Set(),wdN=0;
+  for(const u of all){const t=tierOf(u);if(t!=null)byT[t]=(byT[t]||0)+1;const r=getR(u);const w=S.wd.get(u);if(w&&w.pop){pop+=w.pop;popYears.add('Wikidata '+String(w.popDate||'').slice(0,4));wdN++}else if(r&&r.pop){pop+=r.pop;popYears.add(r.popY)}else popOk=false}
+  if(e.lost)popOk=false;
+  return{members:all,byT,wdN,area:area(e.G||e.g),pop:popOk&&all.length?pop:null,popPart:pop,popYears:[...popYears].filter(Boolean).join(', ')}
+}
+
+/* ================= haritaya uygula ================= */
+const SRCS=['src-0','src-1','src-2','src-3','src-4','src-u'];
+function applyStates(){
+  if(!map||!map.getSource('src-u'))return;
+  for(const s of SRCS)if(map.getSource(s))map.removeFeatureState({source:s});
+  if(S.mode==='alt'&&S.sc)for(const [uid,p] of Object.entries(S.sc.paint)){const s=srcOf(uid);if(!s)continue;const st={};if(p.c){st.color=p.c;st.op=p.op??0.65}if(p.lc)st.lc=p.lc;if(p.lw)st.lw=p.lw;if(Object.keys(st).length)map.setFeatureState({source:s,id:uid},st)}
+  for(const uid of S.sel){const s=srcOf(uid);if(s)map.setFeatureState({source:s,id:uid},{sel:true})}
+  if(S.focus)applyKids(S.focus);
+}
+const KIDC=['#ff6b6b','#ffd43b','#69db7c','#4dabf7','#da77f2','#ff922b','#38d9a9','#f783ac','#a9e34b','#748ffc','#ffa8a8','#63e6be'];
+function applyKids(uid){const ks=childrenOf(uid).sort((a,b)=>a.lp[0]-b.lp[0]||a.lp[1]-b.lp[1]);ks.forEach((k,i)=>map.setFeatureState({source:'src-'+k.tier,id:k.uid},{kc:KIDC[i%KIDC.length]}))}
+function clearKids(uid){for(const k of childrenOf(uid))map.setFeatureState({source:'src-'+k.tier,id:k.uid},{kc:null})}
+function applyFilters(){
+  const alt=S.mode==='alt'&&S.sc;
+  const hid=alt?S.sc.hidden:[];const inner=alt?S.sc.entities.filter(e=>!e.showInner).flatMap(e=>e.members):[];
+  const fh=hid.length?['!',['in',['get','uid'],['literal',hid]]]:null;
+  const lh=(hid.length||inner.length)?['!',['in',['get','uid'],['literal',[...hid,...inner]]]]:null;
+  for(let t=0;t<5;t++){map.setFilter('fill-'+t,fh);map.setFilter('line-'+t,lh);map.setFilter('sel-'+t,fh)}
+  map.setFilter('land',fh);map.setFilter('line-0c',lh);map.setFilter('line-1c',lh);for(let t=2;t<5;t++)map.setFilter('tint-'+t,fh);map.setFilter('line-u',lh);
+}
+function applyEntities(){
+  const alt=S.mode==='alt'&&S.sc;
+  const fs=alt?S.sc.entities.filter(e=>e.G||e.g).map(e=>({e,d:depthOf(e)})).sort((a,b)=>a.d-b.d).map(({e,d})=>feat(e.G||e.g,{id:e.id,n:e.name,color:e.color||'#888',bc:e.bc||'#fff',op:e.op??0.45,w:Math.max(1,3.2-d*0.8)})):[];
+  map.getSource('src-e').setData({type:'FeatureCollection',features:fs});
+  map.getSource('src-u').setData({type:'FeatureCollection',features:alt?S.sc.custom.filter(c=>!S.sc.hidden.includes(c.uid)).map(c=>feat(c.geom,{uid:c.uid,n:c.name})):[]});
+}
+let labT=null;
+function rebuildLabels(){clearTimeout(labT);labT=setTimeout(()=>{
+  const alt=S.mode==='alt'&&S.sc;const hid=new Set(alt?S.sc.hidden:[]);const fs=[];
+  for(const r of S.reg.values()){if(hid.has(r.uid))continue;fs.push(feat({type:'Point',coordinates:r.lp},{n:nameOf(r.uid),t:r.tier}))}
+  if(alt){for(const c of S.sc.custom)if(!hid.has(c.uid))fs.push(feat({type:'Point',coordinates:labelPt(c.geom)},{n:c.name,t:5}));
+    for(const e of S.sc.entities){const g=e.G||e.g;if(g)fs.push(feat({type:'Point',coordinates:labelPt(g)},{n:e.name,t:6}))}}
+  map.getSource('src-lab').setData({type:'FeatureCollection',features:fs});
+},120)}
+function applyAll(){if(!map||!map.getSource('src-e'))return;if(S.mode==='alt'&&S.sc)recomputeG();applyFilters();applyEntities();applyStates();rebuildLabels()}
+function setMode(m){S.mode=m;document.querySelectorAll('[data-act=mode]').forEach(b=>b.classList.toggle('on',b.dataset.v===m));$('#sMode').textContent=m==='alt'&&S.sc?'Alternatif – '+S.sc.name:'Gerçek dünya';applyAll();refresh()}
+
+/* ================= harita kurulumu ================= */
+function C(){return TH[S.set.theme]||TH.dark}
+function lineW(base,fs){const M=fs?['coalesce',['feature-state','lw'],1]:1;const st=[];for(const [z,w] of base)st.push(z,fs?['*',w,M]:w);return['interpolate',['linear'],['zoom'],...st]}
+const LW=[[[0,0.9],[4,1.8],[8,3.2],[14,4.6]],[[2,0.7],[6,1.8],[10,2.9],[14,3.7]],[[4,0.4],[8,0.9],[12,1.6],[16,2.2]],[[6,0.4],[10,0.8],[14,1.4],[18,2]],[[8,0.4],[12,0.8],[16,1.3],[19,1.8]]];
+const DASH=[null,null,[4,2],[1.5,2],[1,2.5]];
+function addLayerSafe(def,fallback){map.addLayer(def);if(!map.getLayer(def.id)&&fallback)map.addLayer(fallback)}
+function buildMap(){
+  const c=C();
+  map=new maplibregl.Map({container:'map',hash:false,center:[35,25],zoom:1.7,maxZoom:20,maxPitch:70,attributionControl:{compact:true},canvasContextAttributes:{antialias:true},antialias:true,
+    style:{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+      sources:{osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'© OpenStreetMap katkıcıları'},
+        sat:{type:'raster',tiles:['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2021_3857/default/g/{z}/{y}/{x}.jpg'],tileSize:256,maxzoom:15,attribution:'Sentinel-2 cloudless 2021 © EOX IT Services (Copernicus Sentinel verisi)'},
+        dem:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:14,attribution:'Arazi: AWS Terrain Tiles (Mapzen)'}},
+      layers:[{id:'bg',type:'background',paint:{'background-color':c.bg}}]}});
+  map.doubleClickZoom.disable();
+  map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right');
+  map.addControl(new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:false}),'top-right');
+  map.addControl(new maplibregl.FullscreenControl(),'top-right');
+  map.addControl(new maplibregl.ScaleControl({unit:'metric',maxWidth:140}),'bottom-right');
+  map.on('load',onMapLoad);
+  map.on('error',e=>{if(e&&e.error&&!/tile|glyph|pbf|png/i.test(String(e.error.message||'')))console.warn(e.error)});
+}
+function onMapLoad(){
+  const c=C();const g=(id,extra)=>map.addSource(id,Object.assign({type:'geojson',data:EMPTY},extra||{}));
+  for(let t=0;t<5;t++)g('src-'+t,{promoteId:'uid',tolerance:0.35});
+  g('src-u',{promoteId:'uid'});g('src-e',{promoteId:'id'});g('src-lab');g('src-mask');g('src-draw');
+  for(const k of Object.keys(PHYS))g('src-'+k);
+  map.addLayer({id:'sat',type:'raster',source:'sat',layout:{visibility:'none'}});
+  map.addLayer({id:'osm',type:'raster',source:'osm',layout:{visibility:'none'}});
+  map.addLayer({id:'land',type:'fill',source:'src-0',paint:{'fill-color':c.land,'fill-opacity':1}});
+  try{map.addLayer({id:'hill',type:'hillshade',source:'dem',layout:{visibility:'none'},paint:{'hillshade-exaggeration':0.42,'hillshade-shadow-color':c.hs,'hillshade-highlight-color':c.hh,'hillshade-accent-color':c.hs}})}catch(e){}
+  map.addLayer({id:'fedfill',type:'fill',source:'src-0',filter:['==',['get','fed'],1],layout:{visibility:'none'},paint:{'fill-color':'#8b5cf6','fill-opacity':0.17}});
+  map.addLayer({id:'status-fill',type:'fill',source:'src-0',filter:['in',['get','st'],['literal',['dep','disp']]],paint:{'fill-color':['match',['get','st'],'dep','#f59f00','#e03131'],'fill-opacity':0.18}});
+  map.addLayer({id:'fill-e',type:'fill',source:'src-e',paint:{'fill-color':['get','color'],'fill-opacity':['get','op']}});
+  map.addLayer({id:'isl',type:'fill',source:'src-isl',layout:{visibility:'none'},paint:{'fill-color':c.isl,'fill-outline-color':c.l1}});
+  map.addLayer({id:'lakes',type:'fill',source:'src-lakes',paint:{'fill-color':c.lake}});
+  map.addLayer({id:'rivers',type:'line',source:'src-rivers',layout:{visibility:'none'},paint:{'line-color':c.river,'line-width':['interpolate',['linear'],['zoom'],2,0.4,8,1.6]}});
+  const fillPaint={'fill-color':['case',['to-boolean',['feature-state','color']],['feature-state','color'],['to-boolean',['feature-state','kc']],['feature-state','kc'],c.hov],
+    'fill-opacity':['case',['to-boolean',['feature-state','color']],['coalesce',['feature-state','op'],0.65],['boolean',['feature-state','hover'],false],0.5,['to-boolean',['feature-state','kc']],0.32,0]};
+  for(let t=2;t<5;t++)map.addLayer({id:'tint-'+t,type:'fill',source:'src-'+t,minzoom:TIER_MINZ[t],paint:{'fill-color':['coalesce',['get','pc'],'rgba(0,0,0,0)'],'fill-opacity':0.2}});
+  for(let t=0;t<5;t++)map.addLayer({id:'fill-'+t,type:'fill',source:'src-'+t,minzoom:TIER_MINZ[t],paint:fillPaint});
+  map.addLayer({id:'fill-u',type:'fill',source:'src-u',paint:fillPaint});
+  map.addLayer({id:'line-0c',type:'line',source:'src-0',layout:{'line-join':'round'},paint:{'line-color':c.cas,'line-opacity':0.85,'line-width':['interpolate',['linear'],['zoom'],0,2.4,4,3.8,8,6,14,8]}});
+  for(let t=4;t>=0;t--){
+    const base={id:'line-'+t,type:'line',source:'src-'+t,minzoom:TIER_MINZ[t],layout:{'line-join':'round'},
+      paint:{'line-color':['coalesce',['feature-state','lc'],c['l'+t]],'line-width':lineW(LW[t],true)}};
+    if(DASH[t])base.paint['line-dasharray']=DASH[t];
+    const fb=clone(base);fb.paint['line-width']=lineW(LW[t],false);
+    if(t===1)map.addLayer({id:'line-1c',type:'line',source:'src-1',minzoom:4.5,layout:{'line-join':'round'},paint:{'line-color':c.cas,'line-opacity':0.7,'line-width':['interpolate',['linear'],['zoom'],4.5,1.6,8,4.2,12,6.4]}});
+    addLayerSafe(base,fb);
+  }
+  map.addLayer({id:'status-line',type:'line',source:'src-0',filter:['in',['get','st'],['literal',['dep','disp']]],paint:{'line-color':['match',['get','st'],'dep','#f59f00','#ff4d5e'],'line-width':['interpolate',['linear'],['zoom'],1,1.2,6,2.6],'line-dasharray':[2,1.5]}});
+  map.addLayer({id:'mu-line',type:'line',source:'src-mu',filter:['!=',['get','GEOUNIT'],['get','ADMIN']],layout:{visibility:'none'},paint:{'line-color':'#2fd39a','line-width':['interpolate',['linear'],['zoom'],1,0.8,6,2],'line-dasharray':[1,1.6]}});
+  addLayerSafe({id:'line-u',type:'line',source:'src-u',paint:{'line-color':['coalesce',['feature-state','lc'],'#ff9f1c'],'line-width':lineW([[0,1],[10,2.4]],true),'line-dasharray':[2,1]}},
+               {id:'line-u',type:'line',source:'src-u',paint:{'line-color':['coalesce',['feature-state','lc'],'#ff9f1c'],'line-width':1.8,'line-dasharray':[2,1]}});
+  map.addLayer({id:'line-e',type:'line',source:'src-e',layout:{'line-join':'round'},paint:{'line-color':['get','bc'],'line-width':['interpolate',['linear'],['zoom'],1,['*',0.6,['get','w']],8,['*',1.4,['get','w']]]}});
+  for(let t=0;t<5;t++)map.addLayer({id:'sel-'+t,type:'line',source:'src-'+t,paint:{'line-color':c.sel,'line-width':3,'line-opacity':['case',['boolean',['feature-state','sel'],false],1,0]}});
+  map.addLayer({id:'sel-u',type:'line',source:'src-u',paint:{'line-color':c.sel,'line-width':3,'line-opacity':['case',['boolean',['feature-state','sel'],false],1,0]}});
+  map.addLayer({id:'mask',type:'fill',source:'src-mask',paint:{'fill-color':'#000','fill-opacity':0.45}});
+  map.addLayer({id:'draw-fill',type:'fill',source:'src-draw',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':'#ff9f1c','fill-opacity':0.25}});
+  map.addLayer({id:'draw-line',type:'line',source:'src-draw',filter:['any',['==',['geometry-type'],'LineString'],['==',['geometry-type'],'Polygon']],paint:{'line-color':'#ff9f1c','line-width':2.5}});
+  map.addLayer({id:'draw-mid',type:'circle',source:'src-draw',filter:['==',['get','k'],'mid'],paint:{'circle-radius':5,'circle-color':'#fff','circle-opacity':0.6,'circle-stroke-color':'#ff9f1c','circle-stroke-width':1}});
+  map.addLayer({id:'draw-pt',type:'circle',source:'src-draw',filter:['==',['get','k'],'v'],paint:{'circle-radius':6,'circle-color':'#ff9f1c','circle-stroke-color':'#fff','circle-stroke-width':2}});
+  map.addLayer({id:'mtn',type:'circle',source:'src-mtn',minzoom:3,layout:{visibility:'none'},paint:{'circle-radius':3,'circle-color':'#b07d48'}});
+  const sym=(id,filter,size,minz,extra)=>map.addLayer(Object.assign({id,type:'symbol',source:'src-lab',minzoom:minz,filter,
+    layout:{'text-field':['get','n'],'text-font':['Noto Sans Regular'],'text-size':size,'text-max-width':8,'text-padding':3},
+    paint:{'text-color':c.txt,'text-halo-color':c.halo,'text-halo-width':1.4}},extra||{}));
+  const tf=t=>['==',['get','t'],t];
+  sym('lab-0',tf(0),['interpolate',['linear'],['zoom'],1,9,5,13],1.5);
+  sym('lab-1',tf(1),11,4.2);sym('lab-2',tf(2),10.5,6.3);sym('lab-3',tf(3),10,8.2);sym('lab-4',tf(4),10,10.2);
+  sym('lab-u',tf(5),11,3);sym('lab-e',tf(6),['interpolate',['linear'],['zoom'],1,10,6,15],1);
+  map.addLayer({id:'lab-mtn',type:'symbol',source:'src-mtn',minzoom:5,layout:{visibility:'none','text-field':['concat',['coalesce',['get','name'],['get','NAME'],''],' ',['to-string',['coalesce',['get','elevation'],['get','ELEVATION'],'']]],'text-font':['Noto Sans Regular'],'text-size':10,'text-offset':[0,1]},paint:{'text-color':'#b07d48','text-halo-color':c.halo,'text-halo-width':1}});
+  map.addLayer({id:'mu-lab',type:'symbol',source:'src-mu',minzoom:3.2,filter:['!=',['get','GEOUNIT'],['get','ADMIN']],layout:{visibility:'none','text-field':['get','GEOUNIT'],'text-font':['Noto Sans Regular'],'text-size':10.5},paint:{'text-color':'#2fd39a','text-halo-color':c.halo,'text-halo-width':1.2}});
+  bindMap();applyLayerVis();renderLegend();boot2();
+}
+const LAYER_GROUPS={t0:['fill-0','line-0c','line-0','sel-0','lab-0'],t1:['fill-1','line-1c','line-1','sel-1','lab-1'],t2:['tint-2','fill-2','line-2','sel-2','lab-2'],t3:['tint-3','fill-3','line-3','sel-3','lab-3'],t4:['tint-4','fill-4','line-4','sel-4','lab-4'],
+  tint:['tint-2','tint-3','tint-4'],stat:['status-fill','status-line'],fed:['fedfill'],mu:['mu-line','mu-lab'],hill:['hill'],sat:['sat'],
+  u:['fill-u','line-u','sel-u','lab-u'],e:['fill-e','line-e','lab-e'],osm:['osm'],lakes:['lakes'],rivers:['rivers'],isl:['isl'],mtn:['mtn','lab-mtn'],lab:['lab-0','lab-1','lab-2','lab-3','lab-4','lab-u','lab-e']};
+const LAYER_LBL={globe:'Küre görünümü (3B dünya)',hill:'Arazi gölgesi (HD rölyef)',sat:'Uydu görüntüsü (Sentinel-2)',osm:'Sokaklar, yollar, yerleşim (OSM)',t0:'Ülke sınırları',t1:'İl / eyalet sınırları (ADM1)',t2:'İlçe / county sınırları (ADM2)',t3:'Belediye sınırları (ADM3)',t4:'Mahalle / köy sınırları (ADM4+)',tint:'İlçeleri bağlı oldukları ile göre renklendir',stat:'Siyasi statü: bağlı / özerk ve tartışmalı topraklar',fed:'Federasyonları vurgula',mu:'Kurucu / özerk birimler (İskoçya, Galler, Flandre…)',sea:'Denizler',lakes:'Göller',rivers:'Nehirler',isl:'Küçük adalar',mtn:'Dağlar / zirveler',u:'Kullanıcı sınırları',e:'Alternatif siyasi sınırlar (senin devletlerin)',lab:'Etiketler'};
+function applyLayerVis(){
+  const L=S.set.lay;
+  const vis=new Map();for(const [k,ids] of Object.entries(LAYER_GROUPS))for(const id of ids)vis.set(id,(vis.has(id)?vis.get(id):true)&&!!L[k]);
+  for(const [id,on] of vis)if(map.getLayer(id))map.setLayoutProperty(id,'visibility',on?'visible':'none');
+  for(const k of Object.keys(PHYS))if(L[k])loadPhys(k);
+  const c=C();map.setPaintProperty('bg','background-color',L.sea?c.bg:c.land);map.setPaintProperty('land','fill-opacity',(L.osm||L.sat)?0.12:1);
+  applyProjection();renderLegend();
+}
+function applyProjection(){
+  try{if(map.setProjection)map.setProjection({type:S.set.lay.globe?'globe':'mercator'})}catch(e){}
+  try{if(map.setSky){const dk=S.set.theme!=='light';map.setSky({'sky-color':dk?'#0a1830':'#bcd6ee','horizon-color':dk?'#2a5c95':'#ffffff','fog-color':dk?'#0b1622':'#dbe7f2','sky-horizon-blend':0.6,'horizon-fog-blend':0.5,'fog-ground-blend':0.6,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,5,1,7,0]})}}catch(e){}
+}
+function applyTheme(){
+  document.documentElement.dataset.theme=S.set.theme;if(!map||!map.getLayer('land'))return;const c=C();
+  map.setPaintProperty('land','fill-color',c.land);map.setPaintProperty('lakes','fill-color',c.lake);map.setPaintProperty('rivers','line-color',c.river);map.setPaintProperty('isl','fill-color',c.isl);
+  for(let t=0;t<5;t++){map.setPaintProperty('line-'+t,'line-color',['coalesce',['feature-state','lc'],c['l'+t]]);map.setPaintProperty('sel-'+t,'line-color',c.sel)}
+  for(const id of ['lab-0','lab-1','lab-2','lab-3','lab-4','lab-u','lab-e']){map.setPaintProperty(id,'text-color',c.txt);map.setPaintProperty(id,'text-halo-color',c.halo)}
+  for(let t=0;t<5;t++)map.setPaintProperty('fill-'+t,'fill-color',['case',['to-boolean',['feature-state','color']],['feature-state','color'],['to-boolean',['feature-state','kc']],['feature-state','kc'],c.hov]);
+  map.setPaintProperty('line-0c','line-color',c.cas);map.setPaintProperty('line-1c','line-color',c.cas);
+  if(map.getLayer('hill')){map.setPaintProperty('hill','hillshade-shadow-color',c.hs);map.setPaintProperty('hill','hillshade-accent-color',c.hs);map.setPaintProperty('hill','hillshade-highlight-color',c.hh)}renderLegend();
+  applyLayerVis();
+}
+
+function renderLegend(){const c=C(),L=S.set.lay;const st=['solid','solid','dashed','dotted','dotted'],w=[3,2.5,2,2,2];
+  let h=['Ülke','İl / eyalet','İlçe / county','Belediye','Mahalle / köy'].map((l,t)=>`<div><i style="border-top:${w[t]}px ${st[t]} ${c['l'+t]}"></i>${l}</div>`).join('')+`<div><i style="border-top:3px solid ${c.sel}"></i>Seçili</div>`;
+  if(L.stat)h+=`<div><i style="border-top:2px dashed #f59f00"></i>Bağlı / özerk toprak</div><div><i style="border-top:2px dashed #ff4d5e"></i>Tartışmalı</div>`;
+  if(L.fed)h+=`<div><i class="sq" style="background:#8b5cf6"></i>Federasyon</div>`;
+  if(L.mu)h+=`<div><i style="border-top:2px dotted #2fd39a"></i>Kurucu / özerk birim</div>`;
+  $('#legend').innerHTML=h}
+/* ================= harita etkileşimi ================= */
+const HIT=['fill-u','fill-4','fill-3','fill-2','fill-1','fill-0'];
+function topHit(pt){const ls=HIT.filter(id=>map.getLayer(id)&&map.getLayoutProperty(id,'visibility')!=='none');const hs=map.queryRenderedFeatures(pt,{layers:ls});if(!hs.length)return null;hs.sort((a,b)=>ls.indexOf(a.layer.id)-ls.indexOf(b.layer.id));return hs[0].properties.uid}
+let hovered=null,raf=0;
+function setHover(uid){if(uid===hovered)return;if(hovered){const s=srcOf(hovered);if(s)map.setFeatureState({source:s,id:hovered},{hover:false})}hovered=uid;if(uid){const s=srcOf(uid);if(s)map.setFeatureState({source:s,id:uid},{hover:true})}$('#sHover').textContent=uid?nameOf(uid)+' · '+(tierOf(uid)==='u'?'Kullanıcı':TIER_SHORT[tierOf(uid)]):''}
+function bindMap(){
+  map.on('mousemove',e=>{$('#sCoord').textContent=e.lngLat.lat.toFixed(5)+', '+e.lngLat.lng.toFixed(5);
+    if(DR.mode==='poly'||DR.mode==='line'){DR.cursor=[e.lngLat.lng,e.lngLat.lat];renderDraw();return}
+    if(DR.drag)return;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>setHover(topHit(e.point)))});
+  map.on('mouseout',()=>setHover(null));
+  map.on('zoom',()=>{$('#sZoom').textContent=map.getZoom().toFixed(2)});
+  map.on('moveend',autoLoad);
+  map.on('click',e=>{
+    if(DR.mode==='poly'||DR.mode==='line'){DR.pts.push([e.lngLat.lng,e.lngLat.lat]);renderDraw();return}
+    if(DR.mode==='edit')return;
+    const uid=topHit(e.point);const add=S.multi||e.originalEvent.shiftKey||e.originalEvent.ctrlKey||e.originalEvent.metaKey;
+    if(uid&&!add&&S.sel.length===1&&S.sel[0]===uid&&S.focus!==uid){openDetail(uid);return}
+    select(uid,add);
+  });
+  map.on('dblclick',e=>{
+    if(DR.mode==='poly'||DR.mode==='line'){DR.pts.pop();finishDraw();return}
+    if(DR.mode)return;const uid=topHit(e.point);if(uid)openDetail(uid);
+  });
+  // nokta düzenleme
+  const startDrag=(ev)=>{if(DR.mode!=='edit')return;const f=ev.features&&ev.features[0];if(!f)return;ev.preventDefault();
+    const {p,r,i}=f.properties;if(DR.del){delVertex(+p,+r,+i);return}
+    DR.drag={p:+p,r:+r,i:+i};map.dragPan.disable();};
+  map.on('mousedown','draw-pt',startDrag);map.on('touchstart','draw-pt',startDrag);
+  const move=ev=>{if(!DR.drag)return;const {p,r,i}=DR.drag;const ring=DR.polys[p][r];ring[i]=[ev.lngLat.lng,ev.lngLat.lat];if(i===0)ring[ring.length-1]=ring[0];renderDraw()};
+  map.on('mousemove',move);map.on('touchmove',move);
+  const end=()=>{if(DR.drag){DR.drag=null;map.dragPan.enable()}};map.on('mouseup',end);map.on('touchend',end);
+  map.on('click','draw-mid',ev=>{if(DR.mode!=='edit')return;const f=ev.features[0];const {p,r,i}=f.properties;DR.polys[+p][+r].splice(+i+1,0,f.geometry.coordinates);renderDraw()});
+  map.on('contextmenu','draw-pt',ev=>{if(DR.mode!=='edit')return;const {p,r,i}=ev.features[0].properties;delVertex(+p,+r,+i)});
+}
+let autoT=null;
+function autoLoad(){clearTimeout(autoT);autoT=setTimeout(async()=>{
+  if(!S.set.auto||DR.mode)return;const z=map.getZoom();if(z<4.3)return;
+  const cpt=map.project(map.getCenter());const hs=map.queryRenderedFeatures(cpt,{layers:['land']});if(!hs.length)return;
+  const r=getR(hs[0].properties.uid);if(!r||!r.iso)return;const iso=r.iso;
+  const m=await gbMeta(iso);
+  const want=[[1,4.3],[2,6.8],[3,9.3]];
+  for(const [adm,zz] of want){if(z<zz)break;if(m&&m.state==='ok'&&!m.levels[adm])continue;await loadGB(iso,adm,true)}
+},700)}
+function select(uid,add){
+  const old=S.sel.slice();
+  if(!uid){if(!add)S.sel=[]}
+  else if(add){S.sel=S.sel.includes(uid)?S.sel.filter(x=>x!==uid):[...S.sel,uid]}
+  else S.sel=[uid];
+  for(const u of old){const s=srcOf(u);if(s)map.setFeatureState({source:s,id:u},{sel:false})}
+  for(const u of S.sel){const s=srcOf(u);if(s)map.setFeatureState({source:s,id:u},{sel:true})}
+  if(S.sel.length===1&&isoOf(S.sel[0])){const iso=isoOf(S.sel[0]);S.adminIso=iso;if(!S.gbMeta[iso])gbMeta(iso).then(refresh)}
+  refresh();
+}
+function flyTo(uid,pad){const g=geomOf(uid);if(!g)return;const b=turf.bbox(g);map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:pad??60,maxZoom:15,duration:900})}
+async function openDetail(uid){
+  if(S.focus&&S.focus!==uid)clearKids(S.focus);
+  S.focus=uid;flyTo(uid,40);
+  try{const m=turf.mask(feat(geomOf(uid)));map.getSource('src-mask').setData(m)}catch(e){map.getSource('src-mask').setData(EMPTY)}
+  select(uid,false);
+  const t=tierOf(uid),iso=isoOf(uid);
+  if(iso&&typeof t==='number'&&t<3){const meta=await gbMeta(iso);const adm=t+1;
+    if(!(meta&&meta.state==='ok'&&!meta.levels[adm]))await loadGB(iso,adm,false);
+    else{markNoData(iso,'ADM'+adm,'geoBoundaries bu seviyeyi yayınlamıyor');toast(`${nameOf(uid)}: geoBoundaries'te ${adm}. seviye yok. Sağ panelden OSM ile deneyebilirsiniz.`,'w',6000)}}
+  if(S.focus===uid){applyKids(uid);const n=childrenOf(uid).length;if(n)toast(`${nameOf(uid)}: ${n} alt bölge renkli gösteriliyor`)}
+  refresh();
+}
+function closeDetail(){if(S.focus)clearKids(S.focus);S.focus=null;map.getSource('src-mask').setData(EMPTY);refresh()}
+
+/* ================= çizim / düzenleme ================= */
+const DR={mode:null,pts:[],cursor:null,polys:null,target:null,del:false,drag:null};
+function startDraw(mode,target){
+  ensureAlt();DR.mode=mode;DR.pts=[];DR.target=target||null;DR.del=false;DR.cursor=null;
+  if(mode==='edit'){const g=geomOf(target);DR.orig=clone(g);DR.polys=g.type==='Polygon'?[clone(g.coordinates)]:clone(g.coordinates)}
+  map.getCanvas().style.cursor=mode==='edit'?'':'crosshair';drawbar();renderDraw();
+}
+function stopDraw(){DR.mode=null;DR.pts=[];DR.polys=null;DR.drag=null;map.getCanvas().style.cursor='';map.getSource('src-draw').setData(EMPTY);$('#drawbar').classList.add('hidden')}
+function drawbar(){
+  const b=$('#drawbar');b.classList.remove('hidden');
+  if(DR.mode==='poly')b.innerHTML=`<b>Çokgen çiz</b><span class="note">Tıkla: nokta ekle · Çift tıkla / Bitir: kapat</span><button data-act="drUndo">Son noktayı sil</button><button class="pri" data-act="drFinish">Bitir</button><button data-act="drCancel">İptal</button>`;
+  else if(DR.mode==='line')b.innerHTML=`<b>Bölme çizgisi: ${esc(nameOf(DR.target))}</b><span class="note">Bölgeyi baştan sona kesen bir çizgi çizin</span><button data-act="drUndo">Son noktayı sil</button><button class="pri" data-act="drFinish">Böl</button><button data-act="drCancel">İptal</button>`;
+  else if(DR.mode==='edit')b.innerHTML=`<b>Nokta düzenleme: ${esc(nameOf(DR.target))}</b><span class="note">Sürükle: taşı · Beyaz nokta: ekle · Sağ tık veya Sil modu: kaldır</span><button data-act="drDel" class="${DR.del?'pri':''}">Sil modu</button><button class="pri" data-act="drFinish">Kaydet</button><button data-act="drCancel">İptal</button>`;
+}
+function renderDraw(){
+  const fs=[];
+  if(DR.mode==='poly'||DR.mode==='line'){
+    const pts=DR.cursor?[...DR.pts,DR.cursor]:DR.pts;
+    if(DR.mode==='poly'&&pts.length>=3)fs.push(feat({type:'Polygon',coordinates:[[...pts,pts[0]]]}));
+    else if(pts.length>=2)fs.push(feat({type:'LineString',coordinates:pts}));
+    DR.pts.forEach(p=>fs.push(feat({type:'Point',coordinates:p},{k:'v',p:0,r:0,i:0})));
+  }else if(DR.mode==='edit'&&DR.polys){
+    DR.polys.forEach((poly,p)=>{fs.push(feat({type:'Polygon',coordinates:poly}));poly.forEach((ring,r)=>{for(let i=0;i<ring.length-1;i++){
+      fs.push(feat({type:'Point',coordinates:ring[i]},{k:'v',p,r,i}));const n=ring[i+1];fs.push(feat({type:'Point',coordinates:[(ring[i][0]+n[0])/2,(ring[i][1]+n[1])/2]},{k:'mid',p,r,i}))}})});
+  }
+  map.getSource('src-draw').setData({type:'FeatureCollection',features:fs});
+}
+function delVertex(p,r,i){const ring=DR.polys[p][r];if(ring.length<=4)return toast('Halkada en az 3 nokta kalmalı','w');ring.splice(i,1);if(i===0)ring[ring.length-1]=ring[0];renderDraw()}
+async function finishDraw(){
+  if(DR.mode==='poly'){
+    if(DR.pts.length<3)return toast('En az 3 nokta gerekli','w');
+    const poly=turf.polygon([[...DR.pts,DR.pts[0]]]);
+    if(turf.kinks(poly).features.length){return toast('Çokgen kendi kendini kesiyor – noktaları düzeltin (geçersiz geometri kaydedilmez).','e',6000)}
+    let name=await ask('Yeni bölgenin adı','Yeni bölge');if(name==null)return;name=name||'Yeni bölge';
+    snap('Çokgen çizildi: '+name);const uid=gid('U:');
+    S.sc.custom.push({uid,name,geom:poly.geometry,src:'Kullanıcı çizimi',created:new Date().toISOString(),parent:null,iso:null});
+    stopDraw();applyAll();save();select(uid,false);toast('Bölge oluşturuldu. Bir ülkeye eklemek için "Bölge Birleştirme → Devret" kullanın.');
+  }else if(DR.mode==='line'){
+    if(DR.pts.length<2)return toast('En az 2 nokta','w');
+    const tgt=DR.target,g=geomOf(tgt);
+    let cut=null;try{cut=turf.buffer(turf.lineString(DR.pts),0.004,{units:'kilometers'}).geometry}catch(e){}
+    const res=cut&&Dif(g,cut);const parts=res?(res.type==='Polygon'?[res.coordinates]:res.coordinates):[];
+    if(parts.length<2)return toast('Çizgi bölgeyi tamamen kesmiyor; uçları bölge dışına taşırın.','e',6000);
+    snap('Bölge bölündü: '+nameOf(tgt));const own=ownerOf(tgt);const nm=nameOf(tgt);const r=getR(tgt);
+    const newIds=parts.map((c,k)=>{const uid=gid('U:');S.sc.custom.push({uid,name:`${nm} (${k+1})`,geom:{type:'Polygon',coordinates:c},src:'Bölme işlemi',from:tgt,parent:r?r.parent:null,iso:isoOf(tgt),created:new Date().toISOString()});return uid});
+    hideRegion(tgt,true);
+    if(own){own.members=own.members.filter(x=>x!==tgt);for(const u of newIds){own.members.push(u);own.names[u]=nameOf(u)}}
+    stopDraw();applyAll();save();select(null);toast(`${parts.length} parçaya bölündü (kesim çizgisi ~8 m genişlik).`);
+  }else if(DR.mode==='edit'){
+    const g=DR.polys.length===1?{type:'Polygon',coordinates:DR.polys[0]}:{type:'MultiPolygon',coordinates:DR.polys};
+    if(turf.kinks(feat(g)).features.length)return toast('Düzenlenen sınır kendini kesiyor; kaydedilmedi.','e',6000);
+    const uid=DR.target;const c=customOf(uid);snap('Sınır noktaları düzenlendi: '+c.name);
+    const own=ownerOf(uid);if(own){own.g=U(Dif(own.g,DR.orig),g)}
+    c.geom=g;stopDraw();applyAll();save();refresh();
+  }
+}
+async function editVertices(uid){
+  let c=customOf(uid);
+  if(!c){
+    const g=geomOf(uid);if(!g)return;const vc=vertexCount(g);
+    const ok=await modal(`<h3>Düzenlenebilir kopya</h3><p><b>${esc(nameOf(uid))}</b> gerçek veri kaynağından gelir ve değiştirilemez. Bu senaryo için düzenlenebilir bir kopya oluşturulacak; orijinal gizlenecek ve sahiplik kopyaya geçecek.</p>${vc>3000?`<div class="warnb">Geometride ${vc} nokta var. Düzenlenebilirlik için sadeleştirilecek (Turf simplify).</div>`:''}`,[{t:'İptal',v:false},{t:'Kopya oluştur',cls:'pri',v:true}]);
+    if(!ok)return;ensureAlt();snap('Düzenlenebilir kopya: '+nameOf(uid));
+    let geom=clone(g);if(vc>3000){let tol=0.001;let s=geom;while(vertexCount(s)>3000&&tol<1){s=turf.simplify(feat(geom),{tolerance:tol,highQuality:false}).geometry;tol*=2}geom=s}
+    const r=getR(uid);const nuid=gid('U:');S.sc.custom.push({uid:nuid,name:nameOf(uid),geom,src:'Düzenlenebilir kopya: '+(r?r.src:''),from:uid,parent:r?r.parent:null,iso:isoOf(uid),created:new Date().toISOString()});
+    const own=ownerOf(uid);if(own){own.members=own.members.map(x=>x===uid?nuid:x);own.names[nuid]=nameOf(uid)}
+    if(S.sc.paint[uid])S.sc.paint[nuid]=clone(S.sc.paint[uid]);
+    hideRegion(uid,true);applyAll();save();select(nuid);uid=nuid;
+  }
+  startDraw('edit',uid);
+}
+function hideRegion(uid,silent){if(!S.sc.hidden.includes(uid))S.sc.hidden.push(uid)}
+
+/* ================= işlemler ================= */
+function setPaint(uids,patch,label){
+  ensureAlt();snap(label||'Boyama');const all=new Set(uids);
+  if(S.set.cascade&&patch.c)for(const u of uids)descendants(u).forEach(d=>all.add(d));
+  for(const u of all){const p=Object.assign({},S.sc.paint[u]||{},patch);for(const k in p)if(p[k]===''||p[k]==null)delete p[k];if(Object.keys(p).length)S.sc.paint[u]=p;else delete S.sc.paint[u]}
+  applyStates();rebuildLabels();save();refresh();
+}
+async function doMerge(){
+  if(S.sel.length<2)return toast('En az 2 bölge seçin (Shift/Ctrl+tık veya ⧉ çoklu seçim)','w');
+  const name=await ask('Birleşik bölgenin adı',S.sel.map(nameOf).slice(0,3).join(' + '));if(name==null)return;
+  ensureAlt();busy('mg','Birleştiriliyor');await sleep(20);
+  let g=null;for(const u of S.sel)g=U(g,geomOf(u));busy('mg');
+  if(!g)return toast('Birleştirme başarısız','e');
+  snap('Birleştirildi: '+name);const uid=gid('U:');
+  const owners=new Set(S.sel.map(ownerOf));const isos=new Set(S.sel.map(isoOf));
+  S.sc.custom.push({uid,name,geom:g,src:'Birleştirme: '+S.sel.map(nameOf).join(', '),from:S.sel.slice(),parent:null,iso:isos.size===1?[...isos][0]:null,created:new Date().toISOString()});
+  for(const u of S.sel)hideRegion(u,true);
+  if(owners.size===1&&[...owners][0]){const o=[...owners][0];o.members=o.members.filter(x=>!S.sel.includes(x));o.members.push(uid);o.names[uid]=name}
+  S.sel=[uid];applyAll();save();refresh();toast(`Birleştirildi: ${name} (${fmtA(area(g))})`);
+}
+async function doCede(targetVal,secede){
+  if(!S.sel.length)return toast('Önce bölge seçin','w');
+  ensureAlt();let target;
+  if(targetVal.startsWith('iso:')){target=makeMirror(targetVal.slice(4));if(!target)return toast('Ülke verisi yok','e')}
+  else target=S.sc.entities.find(e=>e.id===targetVal);
+  if(!target)return toast('Hedef seçin','w');
+  snap(`${S.sel.length} bölge devredildi → ${target.name}`);busy('cd','Sınırlar hesaplanıyor');await sleep(20);
+  let n=0;for(const u of S.sel)if(assign(u,target,secede))n++;busy('cd');
+  applyAll();save();refresh();toast(`${n} bölge “${target.name}” varlığına bağlandı`);
+}
+async function createEntity(f){
+  if(!f.name)return toast('Ad gerekli','w');
+  ensureAlt();snap('Varlık oluşturuldu: '+f.name);busy('ce','Yeni sınır hesaplanıyor');await sleep(20);
+  const e={id:gid('E'),type:f.type,name:f.name,alt:f.alt,flag:f.flag,cap:f.cap,lang:f.lang,cur:f.cur,color:f.color,bc:f.bc,op:+f.op,desc:f.desc,founded:f.founded,gov:f.gov,parent:f.parent||null,members:[],names:{},showInner:f.showInner,g:null,lost:false,userPop:f.userPop?+f.userPop:null,created:new Date().toISOString()};
+  S.sc.entities.push(e);let n=0;for(const u of S.sel)if(assign(u,e,f.secede))n++;
+  busy('ce');if(!n){S.undo.pop();S.sc.entities=S.sc.entities.filter(x=>x!==e);applyAll();return toast('Varlık oluşturulamadı: seçili bölgelerin geometrisi yok','e')}applyAll();save();
+  toast(`${e.type} oluşturuldu: ${e.name} · ${n} bölge · ${fmtA(area(e.G||e.g))}`);S.form=null;select(null);
+  if(e.G||e.g){const b=turf.bbox(e.G||e.g);map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:60,duration:900})}
+}
+function updateEntity(e,f){snap('Varlık güncellendi: '+e.name);Object.assign(e,{type:f.type,name:f.name,alt:f.alt,flag:f.flag,cap:f.cap,lang:f.lang,cur:f.cur,color:f.color,bc:f.bc,op:+f.op,desc:f.desc,founded:f.founded,gov:f.gov,parent:(f.parent&&f.parent!==e.id)?f.parent:null,showInner:f.showInner,userPop:f.userPop?+f.userPop:null});applyAll();save();S.editEnt=null;S.form=null;refresh()}
+
+/* ================= arama ================= */
+let qT=null,qIdx=-1,qItems=[];
+function searchLocal(q){
+  const n=norm(q);if(n.length<2)return[];const out=[];
+  const push=(uid,name,subF)=>{const nn=norm(name);if(nn.includes(n))out.push({uid,name,sub:typeof subF==='function'?subF():subF,score:nn.startsWith(n)?0:1})};
+  for(const r of S.reg.values()){push(r.uid,r.name,()=>[lvlName(r),...chain(r.uid).map(nameOf).reverse()].join(' · '));if(r.extra&&r.extra.en&&r.extra.en!==r.name&&norm(r.extra.en).includes(n))out.push({uid:r.uid,name:r.name+' ('+r.extra.en+')',sub:lvlName(r),score:1})}
+  if(S.mode==='alt'&&S.sc){for(const c of S.sc.custom)push(c.uid,c.name,'Kullanıcı bölgesi');for(const e of S.sc.entities)if(norm(e.name).includes(n))out.push({ent:e.id,name:e.name,sub:e.type+' (senaryo)',score:0})}
+  return out.sort((a,b)=>a.score-b.score||a.name.length-b.name.length).slice(0,14);
+}
+function renderQ(items,online){
+  qItems=items;qIdx=-1;const d=$('#qres');
+  if(!items.length&&!online){d.classList.add('hidden');return}
+  d.innerHTML=items.map((it,i)=>`<div data-qi="${i}">${esc(it.name)}<small>${esc(it.sub||'')}</small></div>`).join('')+(online?`<div data-qi="-2" class="note">${esc(online)}</div>`:'');
+  d.classList.remove('hidden');
+}
+async function searchOnline(q){
+  if(!S.set.online)return;
+  renderQ(qItems,'Çevrim içi aranıyor (OSM Nominatim)…');
+  try{
+    const js=await fetchJSON('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&accept-language=tr&q='+encodeURIComponent(q));
+    const items=js.map(r=>({nom:r,name:r.name||r.display_name.split(',')[0],sub:r.display_name+' · '+(r.type||'')+' (OSM)'}));
+    renderQ([...qItems.filter(x=>!x.nom),...items],items.length?null:'Çevrim içi sonuç yok');
+  }catch(e){renderQ(qItems,'Çevrim içi arama yapılamadı: '+e.message)}
+}
+async function pickQ(it){
+  $('#qres').classList.add('hidden');
+  if(it.coord){const [la,lo]=it.coord;map.flyTo({center:[lo,la],zoom:Math.max(map.getZoom(),10)});new maplibregl.Marker({color:'#ff9f1c'}).setLngLat([lo,la]).addTo(map);return}
+  if(it.ent){const e=S.sc.entities.find(x=>x.id===it.ent);if(e&&(e.G||e.g)){const b=turf.bbox(e.G||e.g);map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:60})}S.sec='create';S.editEnt=e.id;refresh();return}
+  if(it.uid){flyTo(it.uid);select(it.uid,false);return}
+  if(it.nom){const r=it.nom,bb=r.boundingbox.map(Number);map.fitBounds([[bb[2],bb[0]],[bb[3],bb[1]]],{padding:40,maxZoom:16});
+    if(r.osm_type==='relation'&&(r.category==='boundary'||r.type==='administrative')){
+      const ok=await modal(`<h3>${esc(r.name||r.display_name)}</h3><p class="note">${esc(r.display_name)}</p><p>Bu bir OSM idari sınırı. Sınır poligonunu haritaya bölge olarak eklemek ister misiniz? (Kaynak: OpenStreetMap, ODbL)</p>`,[{t:'Hayır',v:false},{t:'Sınırı ekle',cls:'pri',v:true}]);
+      if(ok)addNominatimBoundary(r);
+    }}
+}
+async function addNominatimBoundary(r){
+  busy('nb','Sınır indiriliyor');
+  try{
+    const js=await fetchJSON(`https://nominatim.openstreetmap.org/lookup?format=geojson&polygon_geojson=1&accept-language=tr&osm_ids=R${r.osm_id}`);
+    const f=js.features&&js.features[0];if(!f||!/Polygon/.test(f.geometry.type))throw new Error('Poligon yok');
+    const tier=Math.max(1,Math.min(4,Math.round(((+r.place_rank||16)-4)/4)));
+    const uid='OSM:r'+r.osm_id;if(S.reg.has(uid)){select(uid);return}
+    const lp=labelPt(f.geometry);let parent=null,iso=null;
+    for(const c of S.reg.values()){if(c.tier>=tier||lp[0]<c.bb[0]||lp[0]>c.bb[2]||lp[1]<c.bb[1]||lp[1]>c.bb[3])continue;try{if(turf.booleanPointInPolygon(turf.point(lp),c.geom)){if(!parent||c.tier>getR(parent).tier)parent=c.uid;iso=iso||c.iso}}catch(e){}}
+    const key='nom:'+r.osm_id;
+    const pkt={key,kind:'imp',tier,iso,nameKey:'__n',label:'Nominatim: '+(r.name||r.osm_id),src:'OpenStreetMap (Nominatim lookup)',lic:'ODbL 1.0',date:'İndirme: '+new Date().toLocaleDateString('tr-TR'),fetched:new Date().toISOString(),fc:{type:'FeatureCollection',features:[feat(f.geometry,{__n:r.name||r.display_name.split(',')[0]})]}};
+    await idbPut('geo',key,pkt);await ingestImport(pkt);
+    const rr=[...S.reg.values()].find(x=>x.ds===key);if(rr){rr.parent=parent;rr.lvl='OSM sınırı (place_rank '+r.place_rank+')';rr.src='OpenStreetMap (Nominatim)';select(rr.uid)}
+    saveLoadedList();toast('Sınır eklendi: '+(r.name||''));
+  }catch(e){toast('Sınır eklenemedi: '+e.message,'e')}finally{busy('nb')}
+}
+
+/* ================= modal ================= */
+function modal(html,buttons){return new Promise(res=>{$('#mbody').innerHTML=html;const a=$('#mact');a.innerHTML='';
+  buttons.forEach(b=>{const el=document.createElement('button');el.textContent=b.t;if(b.cls)el.className=b.cls;el.onclick=()=>{const v=typeof b.v==='function'?b.v():b.v;$('#modal').classList.add('hidden');res(v)};a.append(el)});
+  $('#modal').classList.remove('hidden');const inp=$('#mbody input,#mbody select');if(inp)setTimeout(()=>inp.focus(),30)})}
+const ask=(title,def)=>modal(`<h3>${esc(title)}</h3><input id="mIn" value="${esc(def||'')}">`,[{t:'İptal',v:null},{t:'Tamam',cls:'pri',v:()=>$('#mIn').value.trim()}]);
+const confirmM=(html,yes)=>modal(html,[{t:'Vazgeç',v:false},{t:yes||'Evet',cls:'pri',v:true}]);
+
+/* ================= dışa / içe aktarma ================= */
+function download(name,text,type){try{const b=new Blob([text],{type:type||'application/octet-stream'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}catch(e){modal(`<h3>İndirme engellendi</h3><p>İçeriği kopyalayın:</p><textarea style="height:240px">${esc(text)}</textarea>`,[{t:'Kapat',v:1}])}}
+const safeName=s=>String(s||'senaryo').replace(/[^\wçğıöşüÇĞİÖŞÜ-]+/g,'_');
+function scenGeoJSON(){
+  const fs=[];const sc=S.sc;
+  for(const e of sc.entities){const g=e.G||e.g;if(!g)continue;const st=entStats(e);
+    fs.push(feat(g,{kind:'varlik',id:e.id,name:e.name,type:e.type,alt_name:e.alt,capital:e.cap,language:e.lang,currency:e.cur,government:e.gov,founded:e.founded,description:e.desc,color:e.color,border_color:e.bc,parent:e.parent,mirror_of:e.mirrorOf||null,members:e.members.map(u=>e.names[u]||u).join('; '),area_km2:st.area?+(st.area/1e6).toFixed(2):null,population:e.userPop??st.pop,population_note:e.userPop?'Kullanıcı tanımlı':(st.pop?'Kaynak verilerin toplamı ('+st.popYears+')':'Veri yok / eksik')}))}
+  for(const c of sc.custom){if(sc.hidden.includes(c.uid))continue;const p=sc.paint[c.uid]||{};fs.push(feat(c.geom,{kind:'kullanici_bolgesi',uid:c.uid,name:c.name,source:c.src,color:p.c||null,note:p.note||null}))}
+  for(const [uid,p] of Object.entries(sc.paint)){const r=getR(uid);if(!r)continue;fs.push(feat(r.geom,{kind:'boyanan_bolge',uid,name:p.nm||r.name,original_name:r.name,level:lvlName(r),color:p.c||null,opacity:p.op??null,border:p.lc||null,description:p.desc||null,note:p.note||null,source:r.src,license:r.lic}))}
+  return{type:'FeatureCollection',name:sc.name,features:fs};
+}
+function hexToKml(hex,op){const h=(hex||'#888888').replace('#','');const a=Math.round((op??0.6)*255).toString(16).padStart(2,'0');return a+h.slice(4,6)+h.slice(2,4)+h.slice(0,2)}
+function geomToKml(g){const ring=r=>`<LinearRing><coordinates>${r.map(c=>c[0].toFixed(6)+','+c[1].toFixed(6)).join(' ')}</coordinates></LinearRing>`;
+  const poly=p=>`<Polygon><outerBoundaryIs>${ring(p[0])}</outerBoundaryIs>${p.slice(1).map(r=>`<innerBoundaryIs>${ring(r)}</innerBoundaryIs>`).join('')}</Polygon>`;
+  return g.type==='Polygon'?poly(g.coordinates):`<MultiGeometry>${g.coordinates.map(poly).join('')}</MultiGeometry>`}
+function toKML(fc){const x=s=>esc(s);return`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${x(fc.name)}</name>\n`+
+  fc.features.map((f,i)=>{const p=f.properties;return`<Style id="s${i}"><LineStyle><color>${hexToKml(p.border_color||p.border||'#ffffff',1)}</color><width>2</width></LineStyle><PolyStyle><color>${hexToKml(p.color,0.5)}</color></PolyStyle></Style><Placemark><name>${x(p.name)}</name><description>${x([p.type,p.kind,p.description,p.note].filter(Boolean).join(' – '))}</description><styleUrl>#s${i}</styleUrl>${geomToKml(f.geometry)}</Placemark>`}).join('\n')+'\n</Document></kml>'}
+function csvRow(a){return a.map(v=>{const s=v==null?'':String(v);return/[",\n;]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(',')}
+function toCSV(){const rows=[['tur','ad','varlik_turu','yuzolcumu_km2','nufus','nufus_notu','bagli_bolge_sayisi','ulke_sayisi','adm1','adm2','adm3','adm4plus','kullanici_bolgesi','baskent','dil','para_birimi','yonetim','kurulus']];
+  for(const e of S.sc.entities){const s=entStats(e);rows.push(['varlik',e.name,e.type,s.area?(s.area/1e6).toFixed(2):'',e.userPop??s.pop??'',e.userPop?'kullanıcı tanımlı':s.pop?'kaynak toplamı '+s.popYears:'veri yok/eksik',s.members.length,s.byT[0],s.byT[1],s.byT[2],s.byT[3],s.byT[4],s.byT.u,e.cap,e.lang,e.cur,e.gov,e.founded])}
+  for(const [uid,p] of Object.entries(S.sc.paint)){const r=getR(uid);rows.push(['boyanan_bolge',p.nm||nameOf(uid),r?lvlName(r):'kullanıcı',area(geomOf(uid))?(area(geomOf(uid))/1e6).toFixed(2):'',r&&r.pop||'',r&&r.pop?'kaynak: '+r.src:'veri yok'])}
+  return'﻿'+rows.map(csvRow).join('\n')}
+function parseKML(txt){const doc=new DOMParser().parseFromString(txt,'text/xml');const fs=[];
+  const coords=el=>el.textContent.trim().split(/\s+/).map(s=>s.split(',').map(Number)).filter(c=>c.length>=2&&!isNaN(c[0])).map(c=>[c[0],c[1]]);
+  for(const pm of doc.getElementsByTagName('Placemark')){const name=(pm.getElementsByTagName('name')[0]||{}).textContent||'KML bölgesi';const polys=[];
+    for(const pg of pm.getElementsByTagName('Polygon')){const ob=pg.getElementsByTagName('outerBoundaryIs')[0];if(!ob)continue;const rings=[coords(ob.getElementsByTagName('coordinates')[0])];
+      for(const ib of pg.getElementsByTagName('innerBoundaryIs'))rings.push(coords(ib.getElementsByTagName('coordinates')[0]));
+      for(const r of rings)if(r.length&&(r[0][0]!==r[r.length-1][0]||r[0][1]!==r[r.length-1][1]))r.push(r[0]);if(rings[0].length>=4)polys.push(rings)}
+    if(polys.length)fs.push(feat(polys.length===1?{type:'Polygon',coordinates:polys[0]}:{type:'MultiPolygon',coordinates:polys},{name}))}
+  return{type:'FeatureCollection',features:fs}}
+function normFC(js){if(js.type==='FeatureCollection')return js;if(js.type==='Feature')return{type:'FeatureCollection',features:[js]};if(js.type&&js.coordinates)return{type:'FeatureCollection',features:[feat(js,{})]};return null}
+async function handleImport(file){
+  const txt=await file.text();let js=null;
+  if(/\.kml$/i.test(file.name)||txt.trimStart().startsWith('<')){js=parseKML(txt);if(!js.features.length)return toast('KML içinde poligon bulunamadı','e')}
+  else{try{js=JSON.parse(txt)}catch(e){return toast('Dosya JSON değil: '+e.message,'e')}}
+  if(js.type==='WA-scenario'){js.id=gid('S');js.owner=AUTH.user?AUTH.user.id:'guest';js.updated=new Date().toISOString();js.name=(js.name||'Senaryo')+' (içe aktarıldı)';js.entities=js.entities||[];js.custom=js.custom||[];js.hidden=js.hidden||[];js.paint=js.paint||{};
+    await idbPut('scen',js.id,js);S.scens.push(scMeta(js));await switchScen(js.id);return toast('Senaryo içe aktarıldı: '+js.name)}
+  if(js.type==='WA-datapack'){let n=0;for(const it of js.items||[]){if(it&&it.key){await idbPut('geo',it.key,it);if(it.fc&&(it.kind==='gb'||it.kind==='osm'||it.kind==='imp')){await loadPkt(it);n++}}}saveLoadedList();refresh();return toast(n+' veri seti paketten yüklendi')}
+  const fc=normFC(js);if(!fc)return toast('Tanınmayan format','e');
+  const polys=fc.features.filter(f=>f.geometry&&/Polygon/.test(f.geometry.type));
+  if(!polys.length)return toast('Poligon bulunamadı','e');
+  const keys=Object.keys(polys[0].properties||{});
+  const how=await modal(`<h3>İçe aktarma: ${esc(file.name)}</h3><p>${polys.length} poligon bulundu.</p>
+    <label class="row"><input type="radio" name="how" value="u" checked> Senaryoya kullanıcı bölgeleri olarak ekle</label>
+    <label class="row"><input type="radio" name="how" value="d"> İdari veri katmanı olarak ekle (tüm senaryolarda görünür)</label>
+    <div class="g2"><label>Ad alanı<select id="iName">${keys.map(k=>`<option ${/name|ad|shapeName/i.test(k)?'selected':''}>${esc(k)}</option>`).join('')||'<option value="">(yok)</option>'}</select></label>
+    <label>Seviye<select id="iTier">${TIER_SHORT.map((t,i)=>`<option value="${i}" ${i===2?'selected':''}>${t}</option>`).join('')}</select></label>
+    <label>Ülke ISO3 (ops.)<input id="iIso" placeholder="TUR"></label><label>Kaynak adı<input id="iSrc" value="${esc(file.name)}"></label></div>
+    <p class="note">İçe aktarılan veriler “kullanıcı içe aktarımı – doğrulanmadı” olarak etiketlenir.</p>`,
+    [{t:'İptal',v:null},{t:'Aktar',cls:'pri',v:()=>({how:document.querySelector('input[name=how]:checked').value,nameKey:$('#iName').value,tier:+$('#iTier').value,iso:$('#iIso').value.trim().toUpperCase()||null,src:$('#iSrc').value})}]);
+  if(!how)return;
+  if(how.how==='u'){ensureAlt();snap('İçe aktarma: '+file.name);for(const f of polys)S.sc.custom.push({uid:gid('U:'),name:String((f.properties||{})[how.nameKey]??'İçe aktarılan'),geom:f.geometry,src:'İçe aktarma: '+how.src,iso:how.iso,parent:null,created:new Date().toISOString()});applyAll();save();refresh();toast(polys.length+' kullanıcı bölgesi eklendi')}
+  else{const key='imp:'+gid('');const pkt={key,kind:'imp',tier:how.tier,iso:how.iso,nameKey:how.nameKey,label:'İçe aktarılan: '+file.name,src:how.src,lic:'Kullanıcı beyanı',date:'İçe aktarma: '+new Date().toLocaleDateString('tr-TR'),fetched:new Date().toISOString(),fc:{type:'FeatureCollection',features:polys}};
+    await idbPut('geo',key,pkt);await ingestImport(pkt);saveLoadedList();refresh();toast(polys.length+' bölge veri katmanı olarak eklendi')}
+}
+async function exportDatapack(){const keys=(await idbKeys('geo'));const items=[];for(const k of keys){const v=await idbGet('geo',k);if(v&&v.key)items.push(v)}download('world_atlas_veri_paketi.json',JSON.stringify({type:'WA-datapack',v:1,created:new Date().toISOString(),items}),'application/json')}
+
+/* ================= veri kalite raporu ================= */
+async function runQuality(){
+  S.qualityHTML='<p>Kontrol çalışıyor…</p>';refresh();const rows=[];let k=0;
+  const coordBad=g=>{const P=g.type==='Polygon'?[g.coordinates]:g.coordinates;for(const p of P)for(const r of p)for(const c of r)if(!isFinite(c[0])||!isFinite(c[1])||Math.abs(c[1])>90||Math.abs(c[0])>180.0001)return true;return false};
+  for(const ds of S.ds.values()){
+    const rs=[...S.reg.values()].filter(r=>r.ds===ds.key);const res={ds,n:rs.length,invalid:0,kinks:0,kinkSkip:0,coords:0,dups:0,noParent:0,noName:0,overlaps:0,overlapChecked:0};
+    const seen=new Map();
+    for(const r of rs){
+      if(coordBad(r.geom))res.coords++;
+      try{if(!turf.booleanValid(feat(r.geom)))res.invalid++}catch(e){res.invalid++}
+      if(vertexCount(r.geom)<4000){try{if(turf.kinks(feat(r.geom)).features.length)res.kinks++}catch(e){}}else res.kinkSkip++;
+      const dk=norm(r.name)+'|'+r.parent;if(seen.has(dk))res.dups++;else seen.set(dk,1);
+      if(r.tier>=2&&!r.parent)res.noParent++;if(!r.name||r.name==='(adsız)')res.noName++;
+      if(++k%40===0)await sleep(0);
+    }
+    if(rs.length<=1500&&rs.length>1){ // komşu kardeşler arasında çakışma (alan > %1)
+      for(let i=0;i<rs.length;i++)for(let j=i+1;j<rs.length;j++){const a=rs[i],b=rs[j];if(a.parent!==b.parent||!bbHit(a.bb,b.bb))continue;if(res.overlapChecked>4000)break;res.overlapChecked++;
+        const I=Int(a.geom,b.geom);if(I){const ai=area(I);if(ai>0.01*Math.min(area(a.geom),area(b.geom)))res.overlaps++}if(res.overlapChecked%30===0)await sleep(0)}
+    }
+    rows.push(res);
+  }
+  const countries=[...S.reg.values()].filter(r=>r.tier===0);
+  const noIso=countries.filter(c=>!c.iso);
+  const metaC=Object.values(S.gbMeta).filter(m=>m.state==='ok');
+  const cov=metaC.map(m=>{const avail=Object.keys(m.levels).map(Number).sort();const loaded=avail.filter(a=>S.ds.has(`gb:${m.iso}:ADM${a}`));const osm=[...S.ds.values()].filter(d=>d.key.startsWith('osm:')&&d.iso===m.iso).length;
+    return{iso:m.iso,avail,loaded,pct:avail.length?Math.round(loaded.length/avail.length*100):0,osm}});
+  const adm1=new Set([...S.ds.keys()].filter(k=>/ADM1$/.test(k)).map(k=>k.split(':')[1]));
+  const ch=n=>n?`<span class="chip no">${n}</span>`:'<span class="chip ok">0</span>';
+  S.qualityHTML=`<p class="note">Rapor zamanı: ${new Date().toLocaleString('tr-TR')} · Yalnızca yüklenmiş veriler kontrol edilir.</p>
+  <div class="box"><b>Küresel kapsam</b><div class="kv"><span>Ülke/bölge (Natural Earth)</span><span>${countries.length}</span><span>ISO kodu olmayan</span><span>${noIso.length}${noIso.length?' – '+esc(noIso.slice(0,8).map(c=>c.name).join(', ')):''}</span><span>ADM1 yüklü ülke</span><span>${adm1.size} / ${countries.length} (%${(adm1.size/Math.max(1,countries.length)*100).toFixed(1)})</span><span>Geometri hatası (işlem)</span><span>${S.geoErr||0}</span></div></div>
+  <h3>Veri seti kontrolleri</h3><div class="scroll"><table><tr><th>Veri seti</th><th class="n">Bölge</th><th class="n">Geçersiz</th><th class="n">Kendini kesen</th><th class="n">Hatalı koord.</th><th class="n">Yinelenen</th><th class="n">Üst birim yok</th><th class="n">Çakışma</th></tr>
+  ${rows.map(r=>`<tr><td>${esc(r.ds.label)}<br><small class="note">${esc(r.ds.src)}</small></td><td class="n">${r.n}</td><td class="n">${ch(r.invalid)}</td><td class="n">${ch(r.kinks)}${r.kinkSkip?`<br><small>${r.kinkSkip} atlandı</small>`:''}</td><td class="n">${ch(r.coords)}</td><td class="n">${ch(r.dups)}</td><td class="n">${r.ds.tier>=2?ch(r.noParent):'—'}</td><td class="n">${r.overlapChecked?ch(r.overlaps):'—'}</td></tr>`).join('')}</table></div>
+  <h3>Ülke bazında kapsam (geoBoundaries yayınlanan seviyelere göre)</h3>
+  ${cov.length?`<table><tr><th>Ülke</th><th>Mevcut seviyeler</th><th>Yüklü</th><th class="n">Kapsam</th></tr>${cov.map(c=>`<tr><td>${esc(nameOf('A0:'+c.iso))}</td><td>${c.avail.map(a=>'ADM'+a).join(', ')||'<span class="chip no">yok</span>'}</td><td>${c.loaded.map(a=>'ADM'+a).join(', ')||'—'}${c.osm?` + ${c.osm} OSM seti`:''}</td><td class="n">%${c.pct}</td></tr>`).join('')}</table>`:'<p class="note">Henüz kapsam bilgisi sorgulanmış ülke yok. Bir ülkeye yakınlaşın veya İdari Bölgeler’den seçin.</p>'}
+  <h3>Açıkça “veri yok” olarak işaretlenenler</h3>
+  ${S.nodata.length?S.nodata.map(n=>`<div class="badb"><b>${esc(n.where)}</b> / ${esc(n.level)} — ${esc(n.why)}</div>`).join(''):'<p class="note">Kayıt yok.</p>'}
+  <p class="note">Bilinen kısıtlar: Kendini kesme kontrolü 4000 noktadan büyük poligonlarda performans için atlanır; çakışma kontrolü aynı üst birime bağlı kardeşler arasında ve en fazla 4000 çift için yapılır.</p>`;
+  refresh();
+}
+
+/* ================= arayüz: bölümler ================= */
+const SECS=[['acct','Hesabım','◉'],['world','Harita','◍'],['countries','Ülkeler','⚑'],['admin','İdari','▦'],['create','Devlet kur','✦'],['paint','Boyama','◐'],['edit','Sınır çiz','✎'],['merge','Birleştir','⧉'],['alt','Alternatif','◎'],['scen','Projeler','☰'],['data','Veri','⇅'],['stats','İstatistik','▤'],['set','Ayarlar','⚙']];
+function selList(){return S.sel.length?`<div class="lst">${S.sel.map(u=>`<div class="it"><span class="grow">${esc(nameOf(u))} <small class="note">${esc(tierOf(u)==='u'?'Kullanıcı':TIER_SHORT[tierOf(u)]||'')}</small></span><button data-act="unsel" data-uid="${esc(u)}" class="ib">×</button></div>`).join('')}</div>`:'<p class="note">Seçim yok. Haritada bölgelere tıklayın; birden fazla için Shift/Ctrl+tık veya üstteki ⧉ çoklu seçim.</p>'}
+function entOptions(sel,exclude){return S.sc.entities.filter(e=>e.id!==exclude).map(e=>`<option value="${e.id}" ${sel===e.id?'selected':''}>${esc(e.name)} (${esc(e.type)})</option>`).join('')}
+function flagHTML(f){if(!f)return'';return f.startsWith('data:image')?`<img class="flag" src="${f}">`:`<span>${esc(f)}</span> `}
+const fmtShort=n=>n==null||isNaN(n)?'—':n>=1e9?(n/1e9).toLocaleString('tr-TR',{maximumFractionDigits:2})+' Mr':n>=1e6?(n/1e6).toLocaleString('tr-TR',{maximumFractionDigits:2})+' Mn':n>=1e4?(n/1e3).toLocaleString('tr-TR',{maximumFractionDigits:1})+' B':fmtN(n);
+const initials=n=>String(n||'?').split(/[\s@._-]+/).filter(Boolean).slice(0,2).map(x=>x[0].toLocaleUpperCase('tr')).join('')||'?';
+function donut(items,n){const tot=items.reduce((a,b)=>a+b.v,0)||1;const cx=100,cy=100,Ro=86,Ri=58;let a0=-Math.PI/2,out='';
+  if(items.length===1)out=`<circle cx="100" cy="100" r="72" fill="none" stroke="${esc(items[0].c)}" stroke-width="28"/>`;
+  else for(const it of items){const a1=a0+it.v/tot*Math.PI*2;const L=a1-a0>Math.PI?1:0;const P=(a,rr)=>(cx+rr*Math.cos(a)).toFixed(2)+' '+(cy+rr*Math.sin(a)).toFixed(2);
+    out+=`<path d="M${P(a0,Ro)}A${Ro} ${Ro} 0 ${L} 1 ${P(a1,Ro)}L${P(a1,Ri)}A${Ri} ${Ri} 0 ${L} 0 ${P(a0,Ri)}Z" fill="${esc(it.c)}" stroke="rgba(0,0,0,.25)" stroke-width="1"><title>${esc(it.l)}</title></path>`;a0=a1}
+  return`<svg class="donut" viewBox="0 0 200 200">${out}<text x="100" y="106" text-anchor="middle" class="dt">${n}</text><text x="100" y="126" text-anchor="middle" class="ds">varlık</text></svg>`}
+const R={
+acct(){const u=AUTH.user||{id:'guest',name:'Misafir'};const ps=[...S.scens].sort((a,b)=>String(b.updated||'').localeCompare(String(a.updated||'')));
+  const typ=u.cloud?'<span class="chip ok">☁ Bulut hesabı</span>':u.id==='guest'?'<span class="chip w">Misafir</span>':'<span class="chip">Bu cihazda hesap</span>';
+  return`<h2>Hesabım</h2><div class="box" style="display:flex;gap:12px;align-items:center"><div class="av" style="width:48px;height:48px;font-size:17px">${esc(initials(u.name))}</div><div style="flex:1;min-width:0"><b style="font-size:15px;display:block;overflow:hidden;text-overflow:ellipsis">${esc(u.name)}</b>${typ}</div></div>
+  ${u.id==='guest'?'<div class="warnb">Misafir modundasın. Kayıt olursan misafir projelerin yeni hesabına taşınır; sonraki girişte kaldığın yerden devam edersin.</div>':''}
+  <div class="btns">${u.id==='guest'?'<button class="pri" data-act="showLogin">Giriş yap / Kayıt ol</button>':'<button data-act="logout">Çıkış yap</button>'}${u.cloud?'<button data-act="syncNow">☁ Şimdi eşitle</button>':''}${u.id!=='guest'?'<button data-act="adoptLocal">Misafir projelerini al</button>':''}</div>
+  <h3>Projelerim (${ps.length})</h3><div class="lst">${ps.map(x=>`<div class="it" data-act="switchScen" data-id="${x.id}"><span class="grow">${S.sc&&x.id===S.sc.id?'<b>● ':''}${esc(x.name)}${S.sc&&x.id===S.sc.id?'</b>':''}<br><small class="note">${x.updated?new Date(x.updated).toLocaleString('tr-TR'):'—'} · ${x.ents??0} devlet/varlık</small></span><span class="chip ${S.sc&&x.id===S.sc.id?'ok':''}">${S.sc&&x.id===S.sc.id?'açık':'aç'}</span></div>`).join('')||'<div class="it note">Proje yok</div>'}</div>
+  <div class="btns"><button class="pri" data-act="newScen">+ Yeni proje</button><button data-act="sec" data-s="scen">Proje yönetimi</button></div>
+  <p class="note">${u.cloud?'Projelerin bulutta saklanır; başka cihazda aynı e-postayla girince aynen görünür.':'Projelerin bu tarayıcıda saklanır. Her cihazda görmek için Ayarlar → Bulut hesabı (Firebase) veya Veri → dışa aktar.'}</p>`},
+world(){const L=S.set.lay;return`<h2>Dünya Haritası</h2>
+  <div class="box"><b>Koordinata git</b><div class="g2"><input id="gLat" placeholder="Enlem (41.0082)" inputmode="decimal"><input id="gLon" placeholder="Boylam (28.9784)" inputmode="decimal"></div><div class="btns"><button class="pri" data-act="gotoCoord">Git</button><button data-act="world">Tüm dünya</button><button data-act="locate">Konumum</button>${S.sel.length?'<button data-act="focusSel">Seçime odaklan</button>':''}</div></div>
+  <h3>Katmanlar</h3>${Object.keys(LAYER_LBL).map(k=>`<label class="row"><input type="checkbox" data-chg="lay" data-k="${k}" ${L[k]?'checked':''}> ${LAYER_LBL[k]}</label>`).join('')}
+  <div class="btns"><button data-act="loadFeds">Federasyonların federe birimlerini yükle</button></div>
+  <p class="note">Federasyon listesi anayasal federal devletlerdir (ABD, Almanya, Rusya, Hindistan, Brezilya…). Bağlı/özerk ve tartışmalı topraklar Natural Earth sınıflandırmasından gelir.</p>
+  <p class="note">Eyalet ve il sınırları aynı (ADM1) katmandadır; ülkeye göre adı değişir. Yakınlaştıkça alt seviyeler otomatik görünür (ADM1 ≥ z2.5, ADM2 ≥ z5, ADM3 ≥ z7, ADM4+ ≥ z9). Sokak/yol katmanı OSM raster altlığıdır; siyasi sınırlar onun üzerinde vektör olarak çizilir.</p>`},
+countries(){const f=norm(S.cfilter);const cs=[...S.reg.values()].filter(r=>r.tier===0&&(!f||norm(r.name).includes(f)||norm(r.extra&&r.extra.en).includes(f)||norm(r.iso).includes(f))).sort((a,b)=>a.name.localeCompare(b.name,'tr'));
+  return`<h2>Ülkeler <small class="note">${cs.length}</small></h2><input id="cfilter" data-inp="cfilter" placeholder="Ülke filtrele (ad, İngilizce ad, ISO)" value="${esc(S.cfilter)}">
+  <div class="lst" style="max-height:62vh;margin-top:6px">${cs.map(r=>{const lv=[1,2,3,4,5].filter(a=>S.ds.has(`gb:${r.iso}:ADM${a}`));return`<div class="it" data-act="pick" data-uid="${esc(r.uid)}"><span class="grow">${esc(r.name)} <small class="note">${esc(r.iso||'ISO yok')}</small></span>${lv.map(a=>`<span class="chip ok">ADM${a}</span>`).join('')}</div>`}).join('')}</div>`},
+admin(){const iso=S.adminIso;const m=iso&&S.gbMeta[iso];const one=S.sel.length===1?S.sel[0]:null;const hints=OSM_HINTS[isoOf(one)]||[];const t=one?tierOf(one):null;const sug=hints[typeof t==='number'?t:0];
+  const countries=[...S.reg.values()].filter(r=>r.tier===0&&r.iso).sort((a,b)=>a.name.localeCompare(b.name,'tr'));
+  return`<h2>İdari Bölgeler</h2>
+  <div class="box"><b>geoBoundaries (gbOpen)</b><select data-chg="adminIso"><option value="">Ülke seçin…</option>${countries.map(c=>`<option value="${c.iso}" ${c.iso===iso?'selected':''}>${esc(c.name)} (${c.iso})</option>`).join('')}</select>
+  ${iso?(m?(m.state==='ok'?`<table style="margin-top:6px">${[1,2,3,4,5].map(a=>{const key=`gb:${iso}:ADM${a}`;const av=m.levels[a];const ld=S.ds.get(key);return`<tr><td>ADM${a}${GB_NAMES[iso]&&GB_NAMES[iso][a]?' · '+GB_NAMES[iso][a]:''}</td><td>${av?`<span class="chip ok">${av.admUnitCount||'?'} birim</span>`:'<span class="chip no">veri yok</span>'}</td><td class="n">${ld?`<button data-act="unload" data-k="${key}">Kaldır</button>`:av?`<button class="pri" data-act="loadgb" data-iso="${iso}" data-a="${a}" ${S.inflight.has(key)?'disabled':''}>${S.inflight.has(key)?'…':'Yükle'}</button>`:''}</td></tr>`}).join('')}</table>
+    <p class="note">Kaynak yılı ve lisans her bölgenin detayında gösterilir.</p>`:`<div class="warnb">Kapsam sorgulanamadı (${esc(m.err)}). Yine de doğrudan indirmeyi deneyebilirsiniz.</div><div class="btns">${[1,2,3].map(a=>`<button data-act="loadgb" data-iso="${iso}" data-a="${a}">ADM${a} dene</button>`).join('')}<button data-act="remeta" data-iso="${iso}">Tekrar sorgula</button></div>`):'<p class="note">Sorgulanıyor…</p>'):''}</div>
+  <div class="box"><b>OpenStreetMap alt sınırları (Overpass)</b>
+  ${one?`<p>Üst bölge: <b>${esc(nameOf(one))}</b></p><div class="g2"><select id="osmLvl">${[2,3,4,5,6,7,8,9,10,11].map(l=>{const h=hints.find(x=>x[0]===l);return`<option value="${l}" ${sug&&sug[0]===l||(!sug&&l===8)?'selected':''}>admin_level ${l}${h?' – '+h[1]:''}</option>`}).join('')}</select><button class="pri" data-act="loadosm">Alt bölgeleri yükle</button></div>
+   <p class="note">Mahalle/köy gibi en alt seviyeler için. Seçilen bölgenin içindeki sınırlar indirilir; yoksa “veri yok” olarak raporlanır. Büyük bölgelerde (ör. bütün ülke + admin_level 8) sorgu çok uzun sürebilir.</p>`:'<p class="note">Önce haritada tek bir bölge seçin (ör. İstanbul → Esenyurt).</p>'}</div>
+  <h3>Yüklü veri setleri</h3><div class="lst">${[...S.ds.values()].map(d=>`<div class="it"><span class="grow">${esc(d.label)}<br><small class="note">${d.count} bölge · ${esc(d.src)} · ${esc(d.lic)}</small></span>${d.key!=='ne:countries'?`<button data-act="unload" data-k="${esc(d.key)}">Kaldır</button>`:''}</div>`).join('')}</div>`},
+create(){const e=S.editEnt&&S.sc.entities.find(x=>x.id===S.editEnt);const f=S.form||(e?clone(e):{type:'Ülke',name:'',alt:'',flag:'',cap:'',lang:'',cur:'',color:PALETTE[S.sc.entities.length%PALETTE.length],bc:'#ffffff',op:0.5,desc:'',founded:'',gov:'',parent:'',showInner:S.set.innerDefault,secede:S.set.secedeDefault,userPop:''});S.form=f;
+  const fld=(k,l,ph)=>`<label>${l}<input data-f="${k}" value="${esc(f[k]??'')}" placeholder="${esc(ph||'')}"></label>`;
+  return`<h2>${e?'Varlığı düzenle: '+esc(e.name):'Yeni Ülke / Devlet Oluştur'}</h2>
+  ${e?'':`<h3>Seçili bölgeler (${S.sel.length})</h3>${selList()}`}
+  <div class="box"><div class="g2"><label>Tür<select data-f="type">${ENT_TYPES.map(t=>`<option ${t===f.type?'selected':''}>${t}</option>`).join('')}</select></label>${fld('name','Ad *','Marmara Cumhuriyeti')}
+  ${fld('alt','Alternatif ad')}${fld('cap','Başkent')}${fld('lang','Resmî dil')}${fld('cur','Para birimi')}${fld('gov','Yönetim biçimi','Cumhuriyet')}${fld('founded','Kuruluş tarihi','2026-11-30')}
+  <label>Ülke rengi<input type="color" data-f="color" value="${esc(f.color)}"></label><label>Sınır rengi<input type="color" data-f="bc" value="${esc(f.bc)}"></label>
+  <label>Saydamlık<input type="range" min="0" max="1" step="0.05" data-f="op" value="${f.op??0.5}"></label>${fld('userPop','Nüfus (yalnız kendi verin)','boş = kaynaktan')}</div>
+  <label>Bayrak (emoji / metin)<div class="g2"><input data-f="flag" value="${esc(f.flag&&!f.flag.startsWith('data:')?f.flag:'')}" placeholder="🏳️"><button data-act="flagImg">Görsel yükle</button></div></label>${f.flag&&f.flag.startsWith('data:')?flagHTML(f.flag):''}
+  <label>Üst varlık (hiyerarşi)<select data-f="parent"><option value="">— yok (bağımsız) —</option>${entOptions(f.parent,e&&e.id)}</select></label>
+  <label>Açıklama<textarea data-f="desc" rows="2">${esc(f.desc)}</textarea></label>
+  <label class="row"><input type="checkbox" data-f="showInner" ${f.showInner?'checked':''}> İç sınırları göster</label>
+  ${e?'':`<label class="row"><input type="checkbox" data-f="secede" ${f.secede?'checked':''}> Bulunduğu ülkeden ayır (ana ülke sınırı yeniden hesaplanır)</label>`}
+  <div class="btns">${e?`<button class="pri" data-act="saveEnt">Kaydet</button><button data-act="cancelEnt">Vazgeç</button>`:`<button class="pri" data-act="createEnt" ${S.sel.length?'':'disabled'}>Oluştur</button>`}</div></div>
+  <h3>Oluşturulan varlıklar (${S.sc.entities.length})</h3>${entListHTML()}`},
+paint(){const one=S.sel.length===1?S.sel[0]:null;const p=(one&&S.sc.paint[one])||{};
+  return`<h2>Bölge Boyama</h2>${selList()}${S.sel.length?`<div class="box"><div class="sw">${PALETTE.map(c=>`<i style="background:${c}" data-act="pc" data-c="${c}"></i>`).join('')}</div>
+  <div class="g2"><label>Renk<input type="color" id="pC" value="${esc(p.c||'#e63946')}"></label><label>HEX<input id="pHex" value="${esc(p.c||'')}" placeholder="#e63946"></label>
+  <label>Saydamlık<input type="range" id="pOp" min="0" max="1" step="0.05" value="${p.op??0.65}"></label><label>Sınır rengi<input type="color" id="pLc" value="${esc(p.lc||'#ffffff')}"></label>
+  <label>Sınır kalınlığı (×)<input type="number" id="pLw" min="0.2" max="8" step="0.1" value="${p.lw||1}"></label><label class="row"><input type="checkbox" id="pUseLc" ${p.lc?'checked':''}> Özel sınır rengi</label></div>
+  ${one?`<label>Ad (bu senaryoda)<input id="pNm" value="${esc(p.nm||'')}" placeholder="${esc(nameOf(one))}"></label><label>Açıklama<input id="pDesc" value="${esc(p.desc||'')}"></label><label>Bayrak (emoji)<input id="pFlag" value="${esc(p.flag||'')}"></label><label>Not<textarea id="pNote" rows="2">${esc(p.note||'')}</textarea></label>`:''}
+  <div class="btns"><button class="pri" data-act="paintApply">Uygula (${S.sel.length})</button><button data-act="paintClear">Boyayı temizle</button></div></div>`:''}
+  <label class="row"><input type="checkbox" data-chg="cascade" ${S.set.cascade?'checked':''}> Üst bölge boyanınca yüklü alt bölgeler de boyansın</label>
+  <p class="note">Boyamalar birbirinden bağımsızdır: İstanbul kırmızı, Esenyurt mavi olabilir; alt bölgenin kendi rengi üstte görünür.</p>`},
+edit(){const hid=S.sc.hidden;return`<h2>Sınır Düzenleme</h2>
+  <div class="btns"><button class="pri" data-act="drawPoly">Yeni çokgen çiz</button><button data-act="splitSel" ${S.sel.length===1?'':'disabled'}>Seçileni çizgiyle böl</button><button data-act="editSel" ${S.sel.length===1?'':'disabled'}>Noktaları düzenle</button><button class="dan" data-act="hideSel" ${S.sel.length?'':'disabled'}>Seçileni sil</button></div>
+  ${selList()}<p class="note">Gerçek kaynak sınırları değiştirilmez; düzenleme için senaryoya özel kopya oluşturulur. Silinen bölgeler geri yüklenebilir.</p>
+  <h3>Silinen bölgeler (${hid.length})</h3><div class="lst">${hid.map(u=>`<div class="it"><span class="grow">${esc(nameOf(u))}</span><button data-act="restore" data-uid="${esc(u)}">Geri yükle</button></div>`).join('')||'<div class="it note">Yok</div>'}</div>
+  <h3>Kullanıcı bölgeleri (${S.sc.custom.length})</h3><div class="lst">${S.sc.custom.map(c=>`<div class="it" data-act="pick" data-uid="${esc(c.uid)}"><span class="grow">${esc(c.name)}${hid.includes(c.uid)?' <span class="chip">gizli</span>':''}<br><small class="note">${esc(c.src||'')} · ${fmtA(area(c.geom))}</small></span><button class="dan" data-act="delCustom" data-uid="${esc(c.uid)}">Kaldır</button></div>`).join('')||'<div class="it note">Yok</div>'}</div>`},
+merge(){return`<h2>Bölge Birleştirme ve Devretme</h2>${selList()}
+  <div class="box"><b>Tek bölgede birleştir</b><p class="note">Seçilen bölgelerin dış sınırı hesaplanır (Turf union) ve yeni tek bir bölge oluşur; eskiler gizlenir. Komşu olmayan parçalar MultiPolygon olarak korunur.</p><button class="pri" data-act="merge" ${S.sel.length>1?'':'disabled'}>Birleştir</button></div>
+  <div class="box"><b>Bir varlığa devret / bağla</b><select id="cedeT"><optgroup label="Senaryodaki varlıklar">${entOptions()}</optgroup><optgroup label="Gerçek ülkeler (alternatif kopyası oluşturulur)">${[...S.reg.values()].filter(r=>r.tier===0&&r.iso).sort((a,b)=>a.name.localeCompare(b.name,'tr')).map(r=>`<option value="iso:${r.iso}">${esc(r.name)}</option>`).join('')}</optgroup></select>
+  <label class="row"><input type="checkbox" id="cedeSec" checked> Önceki sahibinden/ülkesinden ayır</label><button class="pri" data-act="cede" ${S.sel.length?'':'disabled'}>Devret</button></div>`},
+alt(){const sc=S.sc;return`<h2>Alternatif Dünya</h2><div class="btns"><button data-act="mode" data-v="real" class="${S.mode==='real'?'pri':''}">Gerçek dünya</button><button data-act="mode" data-v="alt" class="${S.mode==='alt'?'pri':''}">Alternatif dünya</button></div>
+  <div class="box"><div class="kv"><span>Senaryo</span><span>${esc(sc.name)}</span><span>Varlıklar</span><span>${sc.entities.length}</span><span>Kullanıcı bölgeleri</span><span>${sc.custom.length}</span><span>Boyanan bölgeler</span><span>${Object.keys(sc.paint).length}</span><span>Silinen bölgeler</span><span>${sc.hidden.length}</span><span>Geri alınabilir adım</span><span>${S.undo.length}</span></div></div>
+  <p class="note">Gerçek dünya modu kaynak verileri değiştirmeden gösterir. Tüm düzenlemeler yalnızca aktif senaryoya yazılır; senaryolar arasında üstteki listeden geçebilirsiniz.</p><h3>Varlıklar</h3>${entListHTML()}`},
+scen(){return`<h2>Projeler (senaryolar)</h2><div class="lst">${S.scens.map(s=>`<div class="it"><span class="grow" data-act="switchScen" data-id="${s.id}">${s.id===S.sc.id?'<b>● ':''}${esc(s.name)}${s.id===S.sc.id?'</b>':''}</span><button data-act="renScen" data-id="${s.id}">Ad</button><button data-act="dupScen" data-id="${s.id}">Kopyala</button><button class="dan" data-act="delScen" data-id="${s.id}">Sil</button></div>`).join('')}</div>
+  <div class="btns"><button class="pri" data-act="newScen">Yeni senaryo</button><button data-act="exp" data-f="json">Senaryoyu dışa aktar</button><button data-act="imp">İçe aktar</button></div>
+  <h3>Değişiklik geçmişi (${S.undo.length})</h3><div class="lst">${S.undo.map((h,i)=>`<div class="it"><span class="grow">${esc(h.label)}<br><small class="note">${new Date(h.t).toLocaleString('tr-TR')}</small></span><button data-act="gotoHist" data-i="${i}">Bu adımdan önceye dön</button></div>`).reverse().join('')||'<div class="it note">Henüz değişiklik yok</div>'}</div>`},
+data(){return`<h2>Veri Yönetimi</h2>
+  <h3>Dışa aktar (aktif senaryo)</h3><div class="btns"><button data-act="exp" data-f="geojson">GeoJSON</button><button data-act="exp" data-f="json">JSON (senaryo)</button><button data-act="exp" data-f="kml">KML</button><button data-act="exp" data-f="csv">CSV</button><button data-act="exp" data-f="gpkg">GeoPackage</button></div>
+  <h3>İçe aktar</h3><div class="btns"><button data-act="imp">Dosya seç (GeoJSON / JSON / KML / veri paketi)</button></div>
+  <h3>Yerel veri paketi (çevrimdışı kullanım)</h3><div class="btns"><button data-act="dpExp">Önbelleği paket olarak indir</button><button data-act="imp">Paketi içe aktar</button><button class="dan" data-act="clearCache">Önbelleği temizle</button></div>
+  <p class="note">İndirilen tüm sınırlar tarayıcının IndexedDB’sinde saklanır ve sonraki açılışta internetsiz yüklenir. Depolama: ${DB.ok?'<span class="chip ok">IndexedDB aktif</span>':'<span class="chip no">kullanılamıyor – çalışma kaybolabilir</span>'}</p>
+  <h3>Veri kalite raporu</h3><button class="pri" data-act="quality">Kontrolleri çalıştır</button><div>${S.qualityHTML}</div>
+  <h3>Kaynaklar ve lisanslar</h3><div class="box note">Natural Earth (kamu malı) – ülke sınırları, göl, nehir, zirve, ada · geoBoundaries gbOpen (CC BY 4.0 / ODbL, veri setine göre) – ADM1–ADM5 · OpenStreetMap (ODbL) – Overpass alt sınırları, Nominatim arama, raster altlık (© OpenStreetMap katkıcıları) · OpenFreeMap yazı tipleri · MapLibre GL JS (BSD-3) · Turf.js (MIT). GADM, ticari olmayan lisans nedeniyle varsayılan olarak kullanılmaz; kendi indirdiğiniz GADM dosyasını içe aktarabilirsiniz.</div>`},
+stats(){const es=S.sc.entities.map(e=>({e,s:entStats(e)}));const key=S.statSort;
+  es.sort((a,b)=>key==='name'?a.e.name.localeCompare(b.e.name,'tr'):key==='pop'?((b.e.userPop??b.s.pop??-1)-(a.e.userPop??a.s.pop??-1)):key==='mem'?b.s.members.length-a.s.members.length:(b.s.area||0)-(a.s.area||0));
+  const maxA=Math.max(1,...es.map(x=>x.s.area||0));
+  let charts='';if(es.length){const top=es.filter(x=>x.s.area).slice(0,7);const oth=es.slice(7).reduce((a,x)=>a+(x.s.area||0),0);
+    const items=top.map(x=>({v:x.s.area,c:x.e.color||'#888',l:x.e.name}));if(oth>0)items.push({v:oth,c:'#6b7a90',l:'Diğer'});const tot=items.reduce((a,b)=>a+b.v,0)||1;
+    if(items.length)charts+=`<div class="box"><b>Yüzölçümü payları</b><div class="dwrap">${donut(items,es.length)}<div class="dleg">${items.map(i=>`<div><i style="background:${esc(i.c)}"></i>${esc(i.l)} · %${(i.v/tot*100).toFixed(1)}</div>`).join('')}</div></div></div>`;
+    const pops=es.map(x=>({e:x.e,p:x.e.userPop??x.s.pop})).filter(x=>x.p).sort((a,b)=>b.p-a.p);const mx=Math.max(1,...pops.map(x=>x.p));
+    if(pops.length)charts+=`<div class="box"><b>Nüfus karşılaştırması</b>${pops.slice(0,10).map(x=>`<div class="hrow"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.e.name)}</span><span class="tr"><i style="width:${(x.p/mx*100).toFixed(1)}%;background:${esc(x.e.color)}"></i></span><span>${fmtShort(x.p)}</span></div>`).join('')}</div>`}
+  return`<h2>Dünya Yönetim Paneli</h2>${charts}<div class="g2"><label>Sırala<select data-chg="statSort">${[['area','Yüzölçümü'],['pop','Nüfus'],['mem','Bağlı bölge'],['name','Ad']].map(([v,l])=>`<option value="${v}" ${v===key?'selected':''}>${l}</option>`).join('')}</select></label><button data-act="exp" data-f="csv" style="align-self:end">CSV indir</button></div>
+  ${es.length?es.map(({e,s})=>`<div class="box" data-act="zoomEnt" data-id="${e.id}" style="cursor:pointer"><b>${flagHTML(e.flag)}${esc(e.name)}</b> <span class="chip">${esc(e.type)}</span>${e.mirrorOf?' <span class="chip">gerçek ülke kalanı</span>':''}
+   <div class="bar" style="width:${((s.area||0)/maxA*100).toFixed(1)}%;background:${esc(e.color)};margin:6px 0"></div>
+   <div class="kv"><span>Yüzölçümü</span><span>${fmtA(s.area)}</span><span>Nüfus</span><span>${e.userPop?fmtN(e.userPop)+' <small class="note">kullanıcı tanımlı</small>':s.pop?fmtN(s.pop)+` <small class="note">Natural Earth/OSM toplamı (${esc(s.popYears)})</small>`:`<span class="chip w">veri yok/eksik</span>${s.popPart?` <small class="note">bilinen kısım ≥ ${fmtN(s.popPart)}</small>`:''}`}</span>
+   <span>Bağlı bölgeler</span><span>${s.members.length} (ülke ${s.byT[0]}, ADM1 ${s.byT[1]}, ADM2 ${s.byT[2]}, ADM3 ${s.byT[3]}, ADM4+ ${s.byT[4]}, kullanıcı ${s.byT.u})</span>
+   <span>Başkent</span><span>${esc(e.cap||'—')}</span></div><div class="btns"><button data-act="entWd" data-id="${e.id}">Güncel nüfusu getir (Wikidata)</button></div></div>`).join(''):'<p class="note">Henüz varlık yok. “Yeni Ülke Oluştur” bölümünden başlayın.</p>'}
+  <p class="note">Nüfus yalnızca kaynakta varsa toplanır; sınırı değişmiş varlıklarda ve nüfusu bilinmeyen bölge içerenlerde tahmin yapılmaz.</p>`},
+set(){const s=S.set;return`<h2>Ayarlar</h2>
+  <label class="row"><input type="checkbox" data-chg="setb" data-k="theme" ${s.theme==='light'?'checked':''}> Açık tema</label>
+  <label class="row"><input type="checkbox" data-chg="setb" data-k="auto" ${s.auto?'checked':''}> Yakınlaştıkça alt idari sınırları otomatik yükle (geoBoundaries)</label>
+  <label class="row"><input type="checkbox" data-chg="setb" data-k="cascade" ${s.cascade?'checked':''}> Üst bölge boyaması alt bölgelere geçsin</label>
+  <label class="row"><input type="checkbox" data-chg="setb" data-k="innerDefault" ${s.innerDefault?'checked':''}> Yeni varlıklarda iç sınırları göster</label>
+  <label class="row"><input type="checkbox" data-chg="setb" data-k="secedeDefault" ${s.secedeDefault?'checked':''}> Yeni varlık oluştururken bölgeleri ana ülkeden ayır</label>
+  <label class="row"><input type="checkbox" data-chg="setb" data-k="online" ${s.online?'checked':''}> Çevrim içi arama ve güncel bilgiler (Nominatim, Wikidata)</label>
+  <h3>Bulut hesabı (Firebase – isteğe bağlı)</h3><div class="box"><p class="note">Firebase yapılandırmanı yapıştırırsan giriş e-posta/şifre ile buluttan yapılır ve projelerin tüm cihazlarında görünür. Kurulum adımları README dosyasında.</p>
+  <textarea id="fbcfg" rows="5" placeholder='const firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." };'>${esc(s.fbcfg||'')}</textarea>
+  <div class="btns"><button class="pri" data-act="fbSave">Kaydet ve bağlan</button>${s.fbcfg?'<button class="dan" data-act="fbClear">Bulutu kaldır</button>':''}</div>${s.fbcfg?'<span class="chip ok">Bulut yapılandırıldı</span>':'<span class="chip">Kapalı – hesaplar bu cihazda tutuluyor</span>'}</div>
+  <label>Overpass sunucusu<select data-chg="overpass">${['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'].map(u=>`<option ${u===s.overpass?'selected':''}>${u}</option>`).join('')}</select></label>
+  <h3>Çevrim içi / çevrim dışı</h3><div class="box note">İnternet gerekir: ilk açılışta kütüphaneler (jsDelivr), yeni sınır verisi indirme, OSM sokak altlığı, yazı tipleri (etiketler), Nominatim arama.<br>İnternetsiz çalışır (sayfa ve kütüphaneler tarayıcı önbelleğindeyse): önceden indirilmiş tüm sınırlar, senaryolar, boyama, ülke oluşturma, birleştirme/bölme/çizim, geri alma, dışa/içe aktarma, kalite raporu.</div>
+  <div class="btns"><button class="dan" data-act="resetAll">Tüm yerel verileri sıfırla</button></div>`}
+};
+function entListHTML(){return`<div class="lst">${S.sc.entities.map(e=>`<div class="it"><i style="width:12px;height:12px;border-radius:3px;background:${esc(e.color)};flex:none"></i><span class="grow" data-act="zoomEnt" data-id="${e.id}">${flagHTML(e.flag)}${esc(e.name)} <small class="note">${esc(e.type)}${e.parent?' · ↑ '+esc((S.sc.entities.find(x=>x.id===e.parent)||{}).name||''):''}</small></span>
+  <button class="ib" title="İç sınırlar" data-act="togInner" data-id="${e.id}">${e.showInner?'▦':'▢'}</button><button class="ib" title="Seçili bölgeleri ekle" data-act="entAdd" data-id="${e.id}">+</button><button class="ib" title="Seçili bölgeleri çıkar" data-act="entRem" data-id="${e.id}">−</button><button class="ib" title="Düzenle" data-act="editEnt" data-id="${e.id}">✎</button><button class="ib dan" title="Sil" data-act="delEnt" data-id="${e.id}">×</button></div>`).join('')||'<div class="it note">Yok</div>'}</div>`}
+
+/* ================= Wikidata: güncel nüfus ve özellikler ================= */
+const sq=v=>'"'+String(v).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';
+const sparql=q=>fetchJSON('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q));
+async function wikidataInfo(uid,force){
+  const r=getR(uid);if(!r)return null;const ck='wd:'+uid;
+  if(!force){const c=await idbGet('geo',ck);if(c){S.wd.set(uid,c);return c}}
+  const ISO=/^[A-Z]{3}$/;let where,direct=false;
+  if(r.extra&&r.extra.wd&&/^Q\d+$/.test(r.extra.wd)){where=`VALUES ?item {wd:${r.extra.wd}}`;direct=true}
+  else if(r.tier===0&&r.iso&&ISO.test(r.iso)){where=`?item wdt:P298 ${sq(GB_ISO_FIX[r.iso]||r.iso)}.`;direct=true}
+  else{const names=[...new Set([r.name,r.extra&&r.extra.en].filter(x=>x&&x!=='(adsız)'))].slice(0,2);if(!names.length)return null;
+    where='{'+names.flatMap(n=>['tr','en','mul'].map(l=>`{?item rdfs:label ${sq(n)}@${l}}`)).join(' UNION ')+'}'+(r.iso&&ISO.test(r.iso)?` ?item wdt:P17 ?cc. ?cc wdt:P298 ${sq(GB_ISO_FIX[r.iso]||r.iso)}.`:'')}
+  const j1=await sparql(`SELECT ?item ?itemLabel ?itemDescription ?area ?coord ?capLabel ?elev ?inc ?post ?typeLabel ?art WHERE{ ${where} OPTIONAL{?item p:P2046/psn:P2046/wikibase:quantityAmount ?area} OPTIONAL{?item wdt:P625 ?coord} OPTIONAL{?item wdt:P36 ?cap} OPTIONAL{?item p:P2044/psn:P2044/wikibase:quantityAmount ?elev} OPTIONAL{?item wdt:P571 ?inc} OPTIONAL{?item wdt:P281 ?post} OPTIONAL{?item wdt:P31 ?type} OPTIONAL{?art schema:about ?item; schema:isPartOf <https://tr.wikipedia.org/>} SERVICE wikibase:label{bd:serviceParam wikibase:language "tr,en".}} LIMIT 300`);
+  const items=new Map();
+  for(const b of j1.results.bindings){const id=b.item.value.split('/').pop();let it=items.get(id);
+    if(!it){it={id,label:b.itemLabel&&b.itemLabel.value,desc:b.itemDescription&&b.itemDescription.value,types:new Set(),pops:[],area:null,coord:null,cap:null,elev:null,inc:null,post:null,art:null};items.set(id,it)}
+    if(b.area&&it.area==null)it.area=+b.area.value;if(b.coord&&!it.coord){const m=b.coord.value.match(/Point\(([-\d.eE]+) ([-\d.eE]+)\)/);if(m)it.coord=[+m[1],+m[2]]}
+    if(b.capLabel)it.cap=b.capLabel.value;if(b.elev&&it.elev==null)it.elev=+b.elev.value;if(b.inc&&!it.inc)it.inc=b.inc.value;if(b.post&&!it.post)it.post=b.post.value;if(b.typeLabel)it.types.add(b.typeLabel.value);if(b.art)it.art=b.art.value}
+  if(!items.size){const none={none:true,fetched:new Date().toISOString()};await idbPut('geo',ck,none);return none}
+  const pf=feat(r.geom),k=Math.cos(r.lp[1]*Math.PI/180);
+  const cands=[...items.values()].map(it=>{let inside=false,d=1e9;if(it.coord){try{inside=turf.booleanPointInPolygon(turf.point(it.coord),pf)}catch(e){}d=Math.hypot((it.coord[0]-r.lp[0])*k,it.coord[1]-r.lp[1])}it.inside=inside;it.d=d;return it});
+  cands.sort((a,b)=>(b.inside-a.inside)||(a.d-b.d));const top=cands.slice(0,6);
+  const j2=await sparql(`SELECT ?item ?pop ?date WHERE{ VALUES ?item {${top.map(x=>'wd:'+x.id).join(' ')}} ?item p:P1082 ?ps. ?ps ps:P1082 ?pop. OPTIONAL{?ps pq:P585 ?date} }`);
+  for(const b of j2.results.bindings){const it=items.get(b.item.value.split('/').pop());if(it)it.pops.push({v:+b.pop.value,d:b.date?b.date.value:''})}
+  for(const it of top){it.pops.sort((a,b)=>String(b.d).localeCompare(String(a.d)));if(it.pops.length){it.pop=it.pops[0].v;it.popDate=it.pops[0].d||null}}
+  let best=top[0];if(!direct&&!best.pop){const alt=top.find(x=>x.inside&&x.pop);if(alt)best=alt}
+  const bb=turf.bbox(r.geom),diag=Math.hypot(bb[2]-bb[0],bb[3]-bb[1]);
+  const out={id:best.id,label:best.label,desc:best.desc,pop:best.pop||null,popDate:best.popDate||null,area:best.area,cap:best.cap,elev:best.elev,inc:best.inc,post:best.post,art:best.art,types:[...best.types],
+    conf:direct||best.inside?'ok':(best.d<diag?'mid':'low'),alts:direct?[]:top.filter(x=>x!==best).slice(0,4).map(x=>({id:x.id,label:(x.label||x.id)+(x.desc?' – '+x.desc:'')})),fetched:new Date().toISOString()};
+  await idbPut('geo',ck,out);S.wd.set(uid,out);return out;
+}
+function fetchWd(uid,force){if(S.wdBusy.has(uid))return;S.wdBusy.add(uid);
+  wikidataInfo(uid,force).then(d=>S.wd.set(uid,d||{none:true,fetched:new Date().toISOString()})).catch(e=>S.wd.set(uid,{err:e.message||String(e)}))
+  .finally(()=>{S.wdBusy.delete(uid);if(S.sel.length===1&&S.sel[0]===uid)renderDetails()})}
+function quickStats(uid,r,g){const a=area(g);const w=S.wd.get(uid);const p=(w&&w.pop)||(r&&r.pop)||null;const py=w&&w.pop?w.popDate:(r&&r.popY);
+  return`<div class="stat3"><div><small>Yüzölçümü</small><b>${a?fmtShort(a/1e6)+' km²':'—'}</b></div><div><small>Nüfus${py?' · '+esc(String(py).slice(0,4)):''}</small><b>${p?fmtShort(p):'—'}</b></div><div><small>Yoğunluk</small><b>${p&&a?fmtN(p/(a/1e6))+'/km²':'—'}</b></div></div>`}
+function statusRows(r){if(!r||r.tier!==0||!r.fp)return'';const L={sov:'Egemen ülke',dep:'Bağlı / özerk toprak',disp:'Tartışmalı bölge'}[r.fp.st]||'—';
+  return`<span>Siyasi statü</span><span>${L}${r.fp.st==='dep'&&r.extra&&r.extra.sov?' · bağlı: '+esc(r.extra.sov):''}${r.fp.fed?' <span class="chip" style="color:#a78bfa;border-color:#a78bfa">Federasyon</span>':''}</span>`}
+function wdBox(uid,r){if(!r||!S.set.online)return'';
+  const w=S.wd.get(uid);if(!w&&!S.wdBusy.has(uid))setTimeout(()=>fetchWd(uid),0);
+  const head='<b>Güncel bilgiler · Wikidata</b>';
+  if(!w)return`<div class="wd">${head}<p class="note">Getiriliyor…</p></div>`;
+  if(w.err)return`<div class="wd">${head}<p class="note">Alınamadı: ${esc(w.err)}</p><button data-act="wdRetry">Tekrar dene</button></div>`;
+  if(w.none)return`<div class="wd">${head}<p class="note">Wikidata'da bu bölgeyle eşleşen kayıt bulunamadı. Bilgi uydurulmaz.</p><button data-act="wdRetry">Tekrar dene</button></div>`;
+  const aw=w.area?w.area/1e6:null,yr=x=>x?String(x).slice(0,4):'';
+  return`<div class="wd">${head}${w.conf!=='ok'?`<div class="warnb">Ad eşleşmesiyle bulundu (${w.conf==='mid'?'yakın konum':'konum doğrulanamadı'}); kontrol edin.${(w.alts||[]).length?' Diğer adaylar: '+w.alts.map(a=>`<a data-act="wdPick" data-q="${esc(a.id)}" style="cursor:pointer;color:var(--acc)">${esc(a.label)}</a>`).join(' · '):''}</div>`:''}
+  <div class="kv" style="margin-top:6px"><span>Kayıt</span><span>${esc(w.label||w.id)}${w.desc?' <small class="note">'+esc(w.desc)+'</small>':''}</span>
+  <span>Güncel nüfus</span><span>${w.pop?`<b>${fmtN(w.pop)}</b> <small class="note">${esc(yr(w.popDate)||'tarih belirtilmemiş')}</small>`:'<span class="chip w">Veri yok</span>'}</span>
+  <span>Resmî yüzölçümü</span><span>${aw?fmtN(aw)+' km²':'—'}</span>
+  ${w.pop&&aw?`<span>Nüfus yoğunluğu</span><span>${fmtN(w.pop/aw)} kişi/km²</span>`:''}${w.cap?`<span>Başkent / merkez</span><span>${esc(w.cap)}</span>`:''}
+  ${w.elev!=null?`<span>Rakım</span><span>${fmtN(w.elev)} m</span>`:''}${w.inc?`<span>Kuruluş</span><span>${esc(yr(w.inc))}</span>`:''}${w.post?`<span>Posta kodu</span><span>${esc(w.post)}</span>`:''}
+  ${w.types&&w.types.length?`<span>Tür</span><span>${esc(w.types.slice(0,3).join(', '))}</span>`:''}</div>
+  <div class="btns" style="align-items:center"><a href="https://www.wikidata.org/wiki/${esc(w.id)}" target="_blank" rel="noopener">Wikidata ↗</a>${w.art?`<a href="${esc(w.art)}" target="_blank" rel="noopener">Vikipedi ↗</a>`:''}<a data-act="wdRetry" style="cursor:pointer;color:var(--acc)">Yenile</a></div>
+  <p class="note">Kaynak: Wikidata (CC0) · ${new Date(w.fetched).toLocaleDateString('tr-TR')}. Topluluk verisidir; resmî rakam için TÜİK vb. ile karşılaştırın.</p></div>`}
+
+/* ================= sağ panel ================= */
+function renderDetails(){
+  const d=$('#det');const box=$('#right');
+  if(!S.sel.length){box.classList.add('hidden');return}
+  box.classList.remove('hidden');
+  if(S.sel.length>1){let a=0;for(const u of S.sel)a+=area(geomOf(u))||0;
+    d.innerHTML=`<h2>${S.sel.length} bölge seçili</h2><div class="kv"><span>Toplam alan</span><span>${fmtA(a)} <small class="note">(örtüşme varsa fazla sayılabilir)</small></span></div>${selList()}
+    <div class="sw">${PALETTE.map(c=>`<i style="background:${c}" data-act="pc" data-c="${c}"></i>`).join('')}</div>
+    <div class="btns"><button class="pri" data-act="sec" data-s="create">Yeni ülke oluştur</button><button data-act="merge">Birleştir</button><button data-act="sec" data-s="merge">Devret…</button><button data-act="clearSel">Seçimi temizle</button></div>`;return}
+  const uid=S.sel[0];const r=getR(uid);const c=customOf(uid);const g=geomOf(uid);if(!r&&!c){d.innerHTML='<p class="note">Bu bölgenin verisi artık yüklü değil.</p>';return}const p=(S.mode==='alt'&&S.sc.paint[uid])||{};
+  const kids=childrenOf(uid);const kidsBy={};kids.forEach(k=>{const l=lvlName(k);kidsBy[l]=(kidsBy[l]||0)+1});
+  const desc=descendants(uid).map(getR).filter(Boolean);const descBy={};desc.forEach(k=>{const l=lvlName(k);descBy[l]=(descBy[l]||0)+1});
+  const own=S.mode==='alt'?ownerOf(uid):null;const t=tierOf(uid);const iso=isoOf(uid);const m=iso&&S.gbMeta[iso];
+  const next=typeof t==='number'&&t<4?t+1:null;const gbNext=next&&next<=3&&m&&m.state==='ok'&&m.levels[next]&&!S.ds.has(`gb:${iso}:ADM${next}`);
+  const lp=g?labelPt(g):null;
+  d.innerHTML=`<h2>${flagHTML(p.flag)}${esc(nameOf(uid))}</h2><div class="note">${esc(c?'Kullanıcı bölgesi':lvlName(r))}${p.nm&&r?' · gerçek adı: '+esc(r.name):''}</div>
+  <div style="margin:6px 0">${['Dünya',...chain(uid).map(nameOf)].map((n,i,a)=>esc(n)).join(' › ')}</div>
+  ${quickStats(uid,r,g)}<div class="kv">${statusRows(r)}<span>Yüzölçümü</span><span>${fmtA(area(g))} <small class="note">(geometriden)</small></span>
+  <span>Nüfus</span><span>${r&&r.pop?fmtN(r.pop)+` <small class="note">${esc(r.popSrc||'Natural Earth POP_EST')}, ${esc(r.popY||'')}</small>`:'<span class="chip w">Veri yok</span>'}</span>
+  <span>Merkez nokta</span><span>${lp?lp[1].toFixed(4)+', '+lp[0].toFixed(4):'—'}</span>
+  <span>Üst birim</span><span>${r&&r.parent?`<a data-act="pick" data-uid="${esc(r.parent)}" style="cursor:pointer;color:var(--acc)">${esc(nameOf(r.parent))}</a>`:(t===0?'—':'<span class="chip w">ilişki yok</span>')}</span>
+  <span>Alt birimler</span><span>${Object.entries(kidsBy).map(([k,v])=>`${v} ${esc(k)}`).join(', ')||'<span class="note">yüklü değil</span>'}</span>
+  ${Object.keys(descBy).length>1?`<span>Tüm alt birimler</span><span>${Object.entries(descBy).map(([k,v])=>`${v} ${esc(k)}`).join(', ')}</span>`:''}
+  ${own?`<span>Bağlı olduğu varlık</span><span><b>${esc(own.name)}</b></span>`:''}
+  <span>Kaynak</span><span><small>${esc(c?c.src:r.src)}${r?' · '+esc(r.date)+' · '+esc(r.lic):''}</small></span>
+  ${r&&r.extra&&r.extra.en&&r.extra.en!==r.name?`<span>Uluslararası ad</span><span>${esc(r.extra.en)}</span>`:''}</div>${wdBox(uid,r)}
+  ${p.desc||p.note?`<div class="box">${esc(p.desc||'')}${p.note?'<br><i>'+esc(p.note)+'</i>':''}</div>`:''}
+  <h3>Hızlı boyama</h3><div class="sw">${PALETTE.map(c=>`<i style="background:${c}" data-act="pc" data-c="${c}"></i>`).join('')}</div>
+  <div class="btns"><button data-act="detail">Detay görünümü</button>${gbNext?`<button data-act="loadgb" data-iso="${iso}" data-a="${next}">ADM${next} yükle</button>`:''}<button data-act="sec" data-s="admin">Alt sınırlar (OSM)</button><button data-act="neighbors">Komşular</button>
+  <button data-act="sec" data-s="paint">Boya / adlandır</button><button data-act="sec" data-s="create">Ülke oluştur</button><button data-act="sec" data-s="merge">Devret</button><button data-act="editSel">Sınırı düzenle</button><button data-act="splitSel">Böl</button><button class="dan" data-act="hideSel">Sil</button></div>
+  <div id="nbOut"></div>
+  ${kids.length?`<h3>Alt birimler (${kids.length})</h3><div class="lst" style="max-height:200px">${kids.sort((a,b)=>a.name.localeCompare(b.name,'tr')).map(k=>`<div class="it" data-act="pick" data-uid="${esc(k.uid)}"><span class="grow">${esc(nameOf(k.uid))}</span><small class="note">${fmtA(area(k.geom))}</small></div>`).join('')}</div>`:''}`;
+}
+async function showNeighbors(){
+  const uid=S.sel[0];const g=geomOf(uid);if(!g)return;const t=tierOf(uid);const b=turf.bbox(g);const out=$('#nbOut');out.innerHTML='<p class="note">Hesaplanıyor…</p>';await sleep(10);
+  const cands=[];for(const r of S.reg.values()){if(r.uid===uid||r.tier!==t||!bbHit(r.bb,b))continue;cands.push(r)}
+  const nb=[];for(const r of cands.slice(0,400)){try{if(turf.booleanIntersects(feat(r.geom),feat(g)))nb.push(r)}catch(e){}}
+  out.innerHTML=`<h3>Komşu bölgeler (${nb.length}) <small class="note">yüklü ${TIER_SHORT[t]||''} verisine göre</small></h3><div class="lst" style="max-height:180px">${nb.map(r=>`<div class="it" data-act="pick" data-uid="${esc(r.uid)}"><span class="grow">${esc(nameOf(r.uid))}</span></div>`).join('')||'<div class="it note">Bulunamadı</div>'}</div>`;
+}
+
+/* ================= genel yenileme ================= */
+function renderCrumb(){const u=S.focus||(S.sel.length===1?S.sel[0]:null);const el=$('#crumb');if(!u){el.innerHTML='';return}
+  el.innerHTML=`<a data-act="crumbWorld">Dünya</a>`+[...chain(u),u].map(x=>`<b>›</b><a data-act="${S.focus?'crumbFocus':'pick'}" data-uid="${esc(x)}">${esc(nameOf(x))}</a>`).join('')+(S.focus?` <b>·</b><a data-act="closeDetail">detaydan çık ✕</a>`:'')}
+function refresh(){
+  if(!S.sc)return;
+  $('#tabs').innerHTML=SECS.map(([k,l,ic])=>`<button data-act="sec" data-s="${k}" class="${S.sec===k?'on':''}" title="${esc(l)}"><i>${ic}</i>${esc(l)}</button>`).join('');
+  const sec=$('#sec');const st=sec.scrollTop;sec.innerHTML=R[S.sec]();sec.scrollTop=st;
+  renderDetails();renderCrumb();
+  $('#scenSel').innerHTML=S.scens.map(s=>`<option value="${s.id}" ${s.id===S.sc.id?'selected':''}>${esc(s.name)}</option>`).join('');
+  $('#bMulti').classList.toggle('on',S.multi);
+  document.querySelectorAll('#top [data-act=mode]').forEach(b=>b.classList.toggle('on',b.dataset.v===S.mode));
+  $('#sMode').textContent=S.mode==='alt'?'Alternatif – '+S.sc.name:'Gerçek dünya';
+}
+
+/* ================= eylemler ================= */
+function readForm(){const f=S.form;if(!f)return{};document.querySelectorAll('#sec [data-f]').forEach(el=>{const k=el.dataset.f;if(k==='flag'&&!el.value&&f.flag&&String(f.flag).startsWith('data:'))return;f[k]=el.type==='checkbox'?el.checked:el.value});return f}
+async function switchScen(id){const sc=await idbGet('scen',id)||S.scens.find(s=>s.id===id&&s.entities);if(!sc)return toast('Senaryo bulunamadı','e');S.sc=sc;S.sc.custom=S.sc.custom||[];S.sc.hidden=S.sc.hidden||[];S.undo=sc.hist||[];S.redo=[];S.sel=[];S.editEnt=null;S.form=null;applyAll();save();refresh()}
+const ACT={
+  acct(){if(!AUTH.user||AUTH.user.id==='guest'){showAuth('login');return}S.sec='acct';document.body.classList.remove('lc');refresh()},
+  showLogin(){showAuth('login')},logout,syncNow(){cloudPull().then(loadUserScens).then(()=>toast('Bulutla eşitlendi')).catch(e=>toast('Eşitleme hatası: '+fbErr(e),'e'))},
+  async adoptLocal(){const all=await idbAll('scen');const g=all.filter(x=>(x.owner||'guest')==='guest');if(!g.length)return toast('Bu cihazda misafir projesi yok');
+    if(!await confirmM(`<h3>${g.length} misafir projesini al</h3><p>Bu cihazda misafir olarak yapılan projeler hesabına taşınacak${AUTH.user.cloud?' ve buluta yüklenecek':''}.</p>`,'Al'))return;
+    for(const x of g){x.owner=AUTH.user.id;await idbPut('scen',x.id,x);if(AUTH.user.cloud)try{await cloudPush(x)}catch(e){}}await loadUserScens();toast(g.length+' proje hesabına alındı')},
+  authTab(el){AUTH.view=el.dataset.v;renderAuth()},authSubmit,
+  authGuest(){if(AUTH.user){hideAuth();stopSpin();return}startSession({id:'guest',name:'Misafir'})},
+  zen(){const on=!document.body.classList.contains('zen');document.body.classList.toggle('zen',on);try{if(on&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}},
+  async fbSave(){const t=$('#fbcfg').value.trim();if(!t)return toast('Yapılandırmayı yapıştırın','w');try{parseFbCfg(t)}catch(e){return toast('Geçersiz yapılandırma: '+e.message,'e',6000)}
+    S.set.fbcfg=t;if(S.sc){clearTimeout(saveT);await saveNow()}else await saveSettings();
+    if(await confirmM('<h3>Bulut ayarı kaydedildi</h3><p>Sayfa yenilenecek. Ardından e-posta ve şifrenle <b>Kayıt ol</b>. Bu cihazdaki projelerini sonra Hesabım → “Misafir projelerini al” ya da Veri → İçe aktar ile taşıyabilirsin.</p>','Yenile'))location.reload()},
+  async fbClear(){if(!await confirmM('<h3>Bulut kaldırılsın mı?</h3><p>Bulut hesabından çıkılır; bulutta kayıtlı projeler silinmez.</p>','Kaldır'))return;S.set.fbcfg='';await saveSettings();lsDel('wa_session');location.reload()},
+  wdRetry(){const u=S.sel[0];if(!u)return;S.wd.delete(u);fetchWd(u,true);renderDetails()},
+  wdPick(el){const u=S.sel[0];const r=getR(u);if(!r)return;r.extra=r.extra||{};r.extra.wd=el.dataset.q;S.wd.delete(u);fetchWd(u,true);renderDetails()},
+  async entWd(el){const e=S.sc.entities.find(x=>x.id===el.dataset.id);if(!e)return;const ms=entStats(e).members.filter(u=>getR(u)).slice(0,80);let n=0;
+    for(const u of ms){busy('ew',`Wikidata nüfus ${++n}/${ms.length}`);if(!(S.wd.get(u)||{}).pop){try{const d=await wikidataInfo(u);if(d)S.wd.set(u,d)}catch(err){}await sleep(150)}}
+    busy('ew');refresh();toast('Güncel nüfuslar alındı (eşleşmeyen bölge varsa toplam “eksik” görünür)')},
+  async loadFeds(){const isos=[...FED].filter(i=>getR('A0:'+i));let n=0;for(const i of isos){busy('fd',`Federasyonlar ${++n}/${isos.length}`);await loadGB(i,1,true)}busy('fd');S.set.lay.fed=1;applyLayerVis();save();refresh();toast('Federasyonların federe birimleri yüklendi')},
+  sec(el){S.sec=el.dataset.s;S.form=null;if(S.sec!=='create')S.editEnt=null;if(window.innerWidth<820)document.body.classList.remove('lc');refresh()},
+  mode(el){setMode(el.dataset.v)},undo,redo,
+  multi(){S.multi=!S.multi;toast(S.multi?'Çoklu seçim açık: dokunduğunuz bölgeler seçime eklenir':'Çoklu seçim kapalı');refresh()},
+  help(){modal(HELP,[{t:'Kapat',cls:'pri',v:1}])},
+  closeR(){select(null)},clearSel(){select(null)},
+  unsel(el){select(el.dataset.uid,true)},
+  pick(el){const u=el.dataset.uid;if(!geomOf(u))return toast('Geometri yüklü değil','w');flyTo(u);select(u,false)},
+  gotoCoord(){const la=parseFloat($('#gLat').value.replace(',','.')),lo=parseFloat($('#gLon').value.replace(',','.'));if(!(Math.abs(la)<=90&&Math.abs(lo)<=180))return toast('Geçersiz koordinat (enlem −90…90, boylam −180…180)','e');map.flyTo({center:[lo,la],zoom:Math.max(map.getZoom(),11)});new maplibregl.Marker({color:'#ff9f1c'}).setLngLat([lo,la]).addTo(map)},
+  world(){closeDetail();map.flyTo({center:[20,25],zoom:1.6})},
+  locate(){const b=document.querySelector('.maplibregl-ctrl-geolocate');if(b)b.click()},
+  focusSel(){if(S.sel.length)flyTo(S.sel[0])},
+  detail(){openDetail(S.sel[0])},closeDetail,crumbWorld(){closeDetail();select(null);map.flyTo({center:[20,25],zoom:1.6})},crumbFocus(el){openDetail(el.dataset.uid)},
+  neighbors:showNeighbors,
+  loadgb(el){loadGB(el.dataset.iso,+el.dataset.a,false);setTimeout(refresh,50)},
+  remeta(el){delete S.gbMeta[el.dataset.iso];idbDel('geo','gbmeta:'+el.dataset.iso).then(()=>gbMeta(el.dataset.iso)).then(refresh)},
+  async unload(el){const k=el.dataset.k;if(await confirmM(`<h3>Veri setini kaldır</h3><p>${esc((S.ds.get(k)||{}).label)} haritadan kaldırılsın mı? (Önbellekte kalır; tekrar yüklenebilir. Senaryodaki boyamalar korunur.)</p>`,'Kaldır'))removeDataset(k)},
+  loadosm(){const l=+$('#osmLvl').value;loadOSM(S.sel[0],l)},
+  pc(el){const c=el.dataset.c;if(S.sec==='paint'&&$('#pC')&&!el.closest('#det')){$('#pC').value=c;$('#pHex').value=c;return}if(!S.sel.length)return toast('Önce bölge seçin','w');setPaint(S.sel,{c,op:(S.sc.paint[S.sel[0]]||{}).op??0.65},'Boyama ('+S.sel.length+' bölge)')},
+  paintApply(){const hex=($('#pHex').value||$('#pC').value).trim();if(hex&&!/^#[0-9a-f]{6}$/i.test(hex))return toast('HEX kodu #RRGGBB biçiminde olmalı','e');
+    const patch={c:hex||$('#pC').value,op:+$('#pOp').value,lc:$('#pUseLc').checked?$('#pLc').value:'',lw:+$('#pLw').value!==1?+$('#pLw').value:''};
+    if(S.sel.length===1){patch.nm=$('#pNm').value.trim();patch.desc=$('#pDesc').value.trim();patch.flag=$('#pFlag').value.trim();patch.note=$('#pNote').value.trim()}
+    setPaint(S.sel,patch,'Boyama/özellik ('+S.sel.length+')')},
+  paintClear(){ensureAlt();snap('Boya temizlendi');for(const u of S.sel)delete S.sc.paint[u];applyStates();rebuildLabels();save();refresh()},
+  drawPoly(){startDraw('poly')},
+  splitSel(){if(S.sel.length!==1)return toast('Bölmek için tek bölge seçin','w');startDraw('line',S.sel[0])},
+  editSel(){if(S.sel.length!==1)return toast('Tek bölge seçin','w');editVertices(S.sel[0])},
+  async hideSel(){if(!S.sel.length)return;if(!await confirmM(`<h3>Bölgeleri sil</h3><p>${S.sel.length} bölge bu senaryodan silinecek (gizlenecek) ve bağlı oldukları varlıklardan çıkarılacak. “Sınır Düzenleme → Silinen bölgeler”den geri yüklenebilir.</p>`,'Sil'))return;
+    ensureAlt();snap('Silindi: '+S.sel.map(nameOf).join(', '));for(const u of S.sel){const o=ownerOf(u);if(o){o.members=o.members.filter(x=>x!==u);o.g=Dif(o.g,geomOf(u));o.lost=true}hideRegion(u)}S.sel=[];applyAll();save();refresh()},
+  restore(el){snap('Geri yüklendi: '+nameOf(el.dataset.uid));S.sc.hidden=S.sc.hidden.filter(x=>x!==el.dataset.uid);applyAll();save();refresh();toast('Geri yüklendi. Bir varlığa bağlı değil; gerekirse “Devret” ile bağlayın.')},
+  async delCustom(el){const u=el.dataset.uid;if(!await confirmM(`<h3>Kullanıcı bölgesini kaldır</h3><p>${esc(nameOf(u))} kalıcı olarak kaldırılsın mı? (Geri al ile dönebilirsiniz.)</p>`,'Kaldır'))return;
+    snap('Kullanıcı bölgesi kaldırıldı: '+nameOf(u));const o=ownerOf(u);if(o){o.members=o.members.filter(x=>x!==u);o.g=Dif(o.g,geomOf(u))}S.sc.custom=S.sc.custom.filter(c=>c.uid!==u);delete S.sc.paint[u];S.sel=S.sel.filter(x=>x!==u);applyAll();save();refresh()},
+  merge:doMerge,
+  cede(){doCede($('#cedeT').value,$('#cedeSec').checked)},
+  createEnt(){const f=readForm();createEntity(f)},
+  saveEnt(){const e=S.sc.entities.find(x=>x.id===S.editEnt);if(e)updateEntity(e,readForm())},
+  cancelEnt(){S.editEnt=null;S.form=null;refresh()},
+  editEnt(el){S.sec='create';S.editEnt=el.dataset.id;S.form=null;refresh()},
+  async delEnt(el){const e=S.sc.entities.find(x=>x.id===el.dataset.id);if(!e)return;if(!await confirmM(`<h3>${esc(e.name)} silinsin mi?</h3><p>Toprakları üst varlığa veya (varsa) önceki ülkelerine döner.</p>`,'Sil'))return;snap('Varlık silindi: '+e.name);deleteEntity(e);applyAll();save();refresh()},
+  togInner(el){const e=S.sc.entities.find(x=>x.id===el.dataset.id);snap('İç sınır görünümü: '+e.name);e.showInner=!e.showInner;applyFilters();save();refresh()},
+  async entAdd(el){const e=S.sc.entities.find(x=>x.id===el.dataset.id);if(!S.sel.length)return toast('Önce bölge seçin','w');snap(`${S.sel.length} bölge eklendi → ${e.name}`);busy('ea','Hesaplanıyor');await sleep(10);for(const u of S.sel)assign(u,e,S.set.secedeDefault);busy('ea');applyAll();save();refresh()},
+  entRem(el){const e=S.sc.entities.find(x=>x.id===el.dataset.id);const rm=S.sel.filter(u=>e.members.includes(u));if(!rm.length)return toast('Seçili bölgelerden hiçbiri bu varlığın doğrudan üyesi değil','w');snap(`${rm.length} bölge çıkarıldı ← ${e.name}`);for(const u of rm)release(u,e);applyAll();save();refresh()},
+  zoomEnt(el){const e=S.sc.entities.find(x=>x.id===el.dataset.id);const g=e&&(e.G||e.g);if(!g)return toast('Bu varlığın toprağı yok','w');const b=turf.bbox(g);map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:60,duration:800})},
+  flagImg(){readForm();$('#flagFile').click()},
+  switchScen(el){switchScen(el.dataset.id)},
+  async newScen(){const n=await ask('Yeni proje adı','Proje '+(S.scens.length+1));if(!n)return;const sc=newScen(n);await idbPut('scen',sc.id,sc);S.scens.push(scMeta(sc));await switchScen(sc.id);setMode('alt')},
+  async renScen(el){const s=S.scens.find(x=>x.id===el.dataset.id);const n=await ask('Senaryo adı',s.name);if(!n)return;s.name=n;if(S.sc.id===s.id){S.sc.name=n;save()}else{const d=await idbGet('scen',s.id);if(d){d.name=n;await idbPut('scen',s.id,d)}}refresh()},
+  async dupScen(el){const d=el.dataset.id===S.sc.id?JSON.parse(JSON.stringify(S.sc,(k,v)=>k==='G'?undefined:v)):await idbGet('scen',el.dataset.id);if(!d)return;d.id=gid('S');d.name+=' (kopya)';d.hist=[];d.updated=new Date().toISOString();await idbPut('scen',d.id,d);S.scens.push(scMeta(d));if(AUTH.user&&AUTH.user.cloud)cloudPush(d).catch(()=>{});refresh();toast('Kopyalandı')},
+  async delScen(el){if(S.scens.length<2)return toast('Son senaryo silinemez','w');const s=S.scens.find(x=>x.id===el.dataset.id);if(!await confirmM(`<h3>“${esc(s.name)}” silinsin mi?</h3><p>Bu işlem geri alınamaz. Önce dışa aktarmanız önerilir.</p>`,'Sil'))return;await idbDel('scen',s.id);cloudDelete(s.id);S.scens=S.scens.filter(x=>x!==s);if(S.sc.id===s.id)await switchScen(S.scens[0].id);refresh()},
+  gotoHist(el){gotoHist(+el.dataset.i)},
+  exp(el){const f=el.dataset.f;const n=safeName(S.sc.name);
+    if(f==='geojson')download(n+'.geojson',JSON.stringify(scenGeoJSON()),'application/geo+json');
+    else if(f==='json'){const d=JSON.parse(JSON.stringify(S.sc,(k,v)=>k==='G'?undefined:v));d.hist=[];download(n+'.world-atlas.json',JSON.stringify(d),'application/json')}
+    else if(f==='kml')download(n+'.kml',toKML(scenGeoJSON()),'application/vnd.google-earth.kml+xml');
+    else if(f==='csv')download(n+'.csv',toCSV(),'text/csv');
+    else if(f==='gpkg'){download(n+'.geojson',JSON.stringify(scenGeoJSON()),'application/geo+json');modal(`<h3>GeoPackage dönüşümü</h3><p>Tarayıcı içinde güvenilir GeoPackage yazıcısı bulunmadığından GeoJSON indirildi. GDAL/QGIS ile tek komutla dönüştürün:</p><pre>ogr2ogr -f GPKG ${esc(n)}.gpkg ${esc(n)}.geojson</pre><p class="note">QGIS: Katmanı aç → Dışa aktar → Farklı kaydet → GeoPackage.</p>`,[{t:'Tamam',cls:'pri',v:1}])}},
+  imp(){$('#file').value='';$('#file').click()},
+  dpExp:exportDatapack,
+  async clearCache(){if(!await confirmM('<h3>Önbelleği temizle</h3><p>İndirilmiş tüm sınır verileri silinecek (senaryolar korunur). Sayfa yeniden yüklenecek.</p>','Temizle'))return;for(const k of await idbKeys('geo'))await idbDel('geo',k);await idbPut('meta','loaded',[]);location.reload()},
+  quality:runQuality,
+  async retryC(){$('#fail').classList.add('hidden');await loadCountries();applyAll();refresh()},
+  closeFail(){$('#fail').classList.add('hidden')},
+  async resetAll(){if(!await confirmM('<h3>Tüm yerel veriler silinsin mi?</h3><p>Senaryolar, ayarlar ve önbellek silinir. Geri alınamaz.</p>','Hepsini sil'))return;try{DB.db&&DB.db.close();indexedDB.deleteDatabase('world-atlas-tc')}catch(e){}setTimeout(()=>location.reload(),300)},
+  drUndo(){DR.pts.pop();renderDraw()},drFinish:finishDraw,drCancel(){stopDraw()},drDel(){DR.del=!DR.del;drawbar()}
+};
+const CHG={
+  lay(el){S.set.lay[el.dataset.k]=el.checked?1:0;applyLayerVis();save()},
+  adminIso(el){S.adminIso=el.value||null;if(S.adminIso)gbMeta(S.adminIso).then(refresh);refresh()},
+  cascade(el){S.set.cascade=el.checked;save()},
+  statSort(el){S.statSort=el.value;refresh()},
+  setb(el){const k=el.dataset.k;if(k==='theme'){S.set.theme=el.checked?'light':'dark';applyTheme()}else S.set[k]=el.checked;save()},
+  overpass(el){S.set.overpass=el.value;save()}
+};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a&&ACT[a.dataset.act]){e.preventDefault();ACT[a.dataset.act](a,e)}
+  const qi=e.target.closest('[data-qi]');if(qi&&+qi.dataset.qi>=0)pickQ(qItems[+qi.dataset.qi]);
+  if(!e.target.closest('.search'))$('#qres').classList.add('hidden')});
+document.addEventListener('change',e=>{const c=e.target.closest('[data-chg]');if(c&&CHG[c.dataset.chg])CHG[c.dataset.chg](c);
+  if(e.target.id==='pC')$('#pHex').value=e.target.value;if(e.target.dataset&&e.target.dataset.f&&S.form)readForm()});
+document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.inp==='cfilter'){S.cfilter=e.target.value;const pos=e.target.selectionStart;refresh();const i=$('#cfilter');i.focus();i.setSelectionRange(pos,pos)}});
+$('#bMenu').onclick=()=>document.body.classList.toggle('lc');
+$('#scenSel').onchange=e=>switchScen(e.target.value);
+$('#file').onchange=e=>{const f=e.target.files[0];if(f)handleImport(f)};
+$('#flagFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const cv=document.createElement('canvas');const h=48,w=Math.round(img.width/img.height*h)||72;cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);S.form.flag=cv.toDataURL('image/png');URL.revokeObjectURL(img.src);refresh()};img.src=URL.createObjectURL(f)};
+$('#q').addEventListener('input',e=>{const v=e.target.value.trim();clearTimeout(qT);
+  const cm=v.match(/^\s*(-?\d+(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d+(?:[.,]\d+)?)\s*$/);
+  if(cm){const la=parseFloat(cm[1].replace(',','.')),lo=parseFloat(cm[2].replace(',','.'));if(Math.abs(la)<=90&&Math.abs(lo)<=180){renderQ([{coord:[la,lo],name:`Koordinata git: ${la}, ${lo}`,sub:'Enlem, boylam'}]);return}}
+  const loc=searchLocal(v);renderQ(loc);if(v.length>=3&&S.set.online)qT=setTimeout(()=>searchOnline(v),loc.length>4?1400:700)});
+$('#q').addEventListener('keydown',e=>{const items=[...$('#qres').querySelectorAll('[data-qi]')].filter(x=>+x.dataset.qi>=0);
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();qIdx=Math.max(0,Math.min(items.length-1,qIdx+(e.key==='ArrowDown'?1:-1)));items.forEach((x,i)=>x.classList.toggle('act',i===qIdx))}
+  else if(e.key==='Enter'){if(qItems[qIdx>=0?qIdx:0])pickQ(qItems[qIdx>=0?qIdx:0]);else if(e.target.value.trim().length>=2)searchOnline(e.target.value.trim())}
+  else if(e.key==='Escape')$('#qres').classList.add('hidden')});
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}
+  else if(e.key==='Escape'){if(DR.mode)stopDraw();else if(!$('#modal').classList.contains('hidden'))return;else if(S.focus)closeDetail();else select(null)}
+  else if(e.key==='Enter'&&DR.mode)finishDraw();else if(e.key==='Backspace'&&(DR.mode==='poly'||DR.mode==='line')){DR.pts.pop();renderDraw()}});
+
+const HELP=`<h3>Kullanım kılavuzu</h3>
+<p><b>Gezinme:</b> Sürükle, kaydır/sıkıştır ile yakınlaş. Arama kutusuna ülke/il/ilçe/mahalle adı veya “41.01, 28.97” yazın. Yüklü olmayan yerler OSM Nominatim ile aranır; idari sınırsa haritaya eklenebilir.</p>
+<p><b>Seçim:</b> Tıkla = seç. Shift/Ctrl+tık veya üstteki ⧉ = çoklu seçim. Çift tık veya seçili bölgeye tekrar dokunmak = içine gir (alt bölgeler ayrı renklerle boyanır) (bölgeye odaklanır, bir alt seviyeyi yükler, dışını karartır). Üstteki yol çubuğuyla üst seviyelere dönün.</p>
+<p><b>Alt seviyeler:</b> Yakınlaştıkça geoBoundaries ADM1–ADM3 otomatik yüklenir. Mahalle/köy için bölgeyi seçip “İdari Bölgeler → OpenStreetMap alt sınırları”nı kullanın. Veri yoksa sistem bunu açıkça bildirir ve rapora yazar.</p>
+<p><b>Ülke oluşturma:</b> Bölgeleri seçin → “Yeni Ülke Oluştur” → bilgileri girin → Oluştur. Dış sınır otomatik hesaplanır; seçilirse bölgeler eski ülkeden ayrılır ve kalan ülke sınırı yeniden çizilir.</p>
+<p><b>Sınır düzenleme:</b> Yeni çokgen çiz, bir bölgeyi çizgiyle böl, noktaları sürükle/ekle/sil, bölge sil/geri yükle. Birleştirme ve devretme “Bölge Birleştirme” bölümündedir.</p>
+<p><b>Senaryolar:</b> Gerçek dünya verisi hiç değişmez. Her değişiklik aktif senaryoya yazılır, otomatik kaydedilir (IndexedDB). Ctrl+Z / Ctrl+Y, ayrıca “Senaryolar → Değişiklik geçmişi” ile önceki dünya düzenine dönülür.</p>
+<p><b>Hesap:</b> Sağ üstteki profil düğmesiyle giriş yap / kayıt ol. Projelerin hesabına bağlı kaydedilir; tekrar girdiğinde “Hesabım → Projelerim”de görünür. Bulut (Firebase) ayarlanırsa her cihazda aynı projeler gelir.</p>
+<p><b>Güncel bilgiler:</b> Bir ülke/il/ilçe seçince nüfus, resmî yüzölçümü, yoğunluk, merkez, rakım vb. Wikidata'dan otomatik gelir (kaynak ve yıl gösterilir).</p>
+<p><b>Görünüm:</b> ⛶ ile tam ekran harita; Harita bölümünden küre görünümü, arazi gölgesi, uydu görüntüsü, siyasi statü ve federasyon katmanları.</p>
+<p><b>Kısayollar:</b> Esc = çizimi iptal / detaydan çık / seçimi temizle · Enter = çizimi bitir · Backspace = son noktayı sil.</p>`;
+
+/* ================= hesap / oturum ================= */
+const AUTH={user:null,fb:null,fbP:null,view:'wait',spin:false,raf:0};
+const LOGO=document.querySelector('.brand svg').outerHTML;
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
+const scMeta=x=>({id:x.id,name:x.name,updated:x.updated||x.created,ents:(x.entities||[]).length});
+async function hashPw(pw,salt){
+  try{if(window.crypto&&crypto.subtle){const enc=new TextEncoder();const key=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']);
+    const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:150000,hash:'SHA-256'},key,256);return[...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,'0')).join('')}}catch(e){}
+  let h=5381;for(const ch of salt+'|'+pw)h=((h<<5)+h+ch.charCodeAt(0))|0;return'w'+(h>>>0).toString(16)}
+function renderAcct(){const u=AUTH.user;$('#acct').innerHTML=u&&u.id!=='guest'?`<span class="av">${esc(initials(u.name))}</span><span>${esc(u.name)}</span>`:`<span class="av">?</span><span>Giriş yap</span>`}
+function showAuth(v){AUTH.view=v;$('#auth').classList.remove('hidden');renderAuth()}
+function hideAuth(){$('#auth').classList.add('hidden')}
+function renderAuth(){const v=AUTH.view,cloud=!!S.set.fbcfg,c=$('#authCard');
+  const head=`<div class="logo">${LOGO}<div><h1>WORLD ATLAS</h1><div class="note">Territory Creator</div></div></div><p class="sub">Gerçek dünya haritası üzerinde kendi devletlerini, sınırlarını ve dünya düzenini kur.</p>`;
+  if(v==='wait'){c.innerHTML=head+'<div class="spin"></div><p class="note" style="text-align:center">Dünya yükleniyor…</p>';return}
+  const reg=v==='register';
+  c.innerHTML=head+`<div class="atabs"><button data-act="authTab" data-v="login" class="${reg?'':'on'}">Giriş yap</button><button data-act="authTab" data-v="register" class="${reg?'on':''}">Kayıt ol</button></div>
+  <label>${cloud?'E-posta':'Kullanıcı adı'}<input id="aU" autocomplete="username" ${cloud?'type="email" inputmode="email"':''} placeholder="${cloud?'ornek@mail.com':'kullanıcı adın'}"></label>
+  <label>Şifre<input id="aP" type="password" autocomplete="${reg?'new-password':'current-password'}" placeholder="${reg?'en az 6 karakter':'şifren'}"></label>
+  ${reg?'<label>Şifre (tekrar)<input id="aP2" type="password" autocomplete="new-password"></label>':''}
+  <div class="aerr" id="aErr"></div><button class="pri" data-act="authSubmit">${reg?'Hesap oluştur':'Giriş yap'}</button>
+  <button class="guest" data-act="authGuest">${AUTH.user?'Vazgeç':'Misafir olarak devam et'}</button>
+  <p class="note" style="margin:12px 0 0">${cloud?'☁ Bulut hesabı: projelerin tüm cihazlarında görünür.':'Bu cihazda hesap: projelerin bu tarayıcıda saklanır. Her cihazda görmek için giriş yaptıktan sonra Ayarlar → Bulut hesabı.'}</p>`;
+  setTimeout(()=>{const i=$('#aU');if(i)i.focus()},60)}
+function fbErr(e){const c=e&&e.code||'';return({'auth/invalid-credential':'E-posta veya şifre hatalı','auth/wrong-password':'E-posta veya şifre hatalı','auth/user-not-found':'Bu e-postayla hesap yok','auth/email-already-in-use':'Bu e-posta zaten kayıtlı','auth/weak-password':'Şifre çok zayıf (en az 6 karakter)','auth/invalid-email':'Geçersiz e-posta','auth/network-request-failed':'Bağlantı hatası','auth/too-many-requests':'Çok fazla deneme, biraz bekleyin','auth/unauthorized-domain':'Bu site adresi Firebase’de yetkili değil (Authentication → Settings → Authorized domains)','auth/operation-not-allowed':'Firebase’de E-posta/Şifre girişi açık değil','permission-denied':'Firestore kuralları erişime izin vermiyor (README’deki kuralları ekleyin)'})[c]||(e&&e.message)||String(e)}
+async function authSubmit(){
+  const reg=AUTH.view==='register';const u=($('#aU').value||'').trim(),pw=$('#aP').value,p2=reg?$('#aP2').value:pw;const err=m=>{$('#aErr').textContent=m};
+  if(!u||!pw)return err('Bilgileri doldurun');if(pw.length<6)return err('Şifre en az 6 karakter olmalı');if(reg&&pw!==p2)return err('Şifreler aynı değil');
+  err('');const btn=$('#authCard .pri');btn.disabled=true;btn.textContent='Bekleyin…';
+  try{
+    if(S.sc){clearTimeout(saveT);await saveNow()}
+    let user;
+    if(S.set.fbcfg){await fbInit();const a=AUTH.fb.auth;const cr=reg?await a.createUserWithEmailAndPassword(u,pw):await a.signInWithEmailAndPassword(u,pw);user={id:'F:'+cr.user.uid,name:cr.user.email,cloud:true,fbuid:cr.user.uid}}
+    else{const users=await idbGet('meta','users')||{};const k=norm(u);
+      if(reg){if(users[k])throw new Error('Bu kullanıcı adı bu cihazda zaten var');const salt=gid('');users[k]={name:u,salt,hash:await hashPw(pw,salt),created:new Date().toISOString()};await idbPut('meta','users',users)}
+      else{const x=users[k];if(!x||x.hash!==await hashPw(pw,x.salt))throw new Error('Kullanıcı adı veya şifre hatalı')}
+      user={id:'L:'+k,name:users[k].name}}
+    if(reg)await migrateGuest(user);
+    await startSession(user);toast((reg?'Hoş geldin, ':'Tekrar hoş geldin, ')+user.name);
+  }catch(e){err(fbErr(e));btn.disabled=false;btn.textContent=reg?'Hesap oluştur':'Giriş yap'}
+}
+async function migrateGuest(user){const all=await idbAll('scen');let n=0;
+  for(const x of all)if((x.owner||'guest')==='guest'&&((x.entities||[]).length||Object.keys(x.paint||{}).length||(x.custom||[]).length)){x.owner=user.id;await idbPut('scen',x.id,x);n++}
+  if(n)toast(n+' misafir projesi hesabına taşındı')}
+async function startSession(u){
+  AUTH.user=u;lsSet('wa_session',JSON.stringify({id:u.id,name:u.name,cloud:!!u.cloud}));stopSpin();hideAuth();renderAcct();
+  if(u.cloud){try{busy('cl','Bulut eşitleniyor');await cloudPull()}catch(e){toast('Bulut eşitleme hatası: '+fbErr(e),'e',8000)}finally{busy('cl')}}
+  await loadUserScens();
+}
+async function loadUserScens(){
+  const all=await idbAll('scen');const mine=all.filter(x=>(x.owner||'guest')===AUTH.user.id).sort((a,b)=>String(b.updated||'').localeCompare(String(a.updated||'')));
+  S.scens=mine.map(scMeta);const act=await idbGet('meta','active:'+AUTH.user.id);let sc=mine.find(x=>x.id===act)||mine[0];
+  if(!sc){sc=newScen('Yeni Dünya Düzeni');await idbPut('scen',sc.id,sc);S.scens=[scMeta(sc)]}
+  S.sc=sc;S.sc.custom=S.sc.custom||[];S.sc.hidden=S.sc.hidden||[];S.sc.paint=S.sc.paint||{};S.sc.entities=S.sc.entities||[];
+  S.undo=sc.hist||[];S.redo=[];S.sel=[];S.editEnt=null;S.form=null;setMode('alt');refresh();
+}
+async function logout(){
+  if(S.sc){clearTimeout(saveT);await saveNow()}
+  if(AUTH.user&&AUTH.user.cloud&&AUTH.fb){try{await AUTH.fb.auth.signOut()}catch(e){}}
+  AUTH.user=null;lsDel('wa_session');S.sc=null;S.scens=[];S.sel=[];S.undo=[];S.redo=[];S.mode='real';S.focus=null;
+  map.getSource('src-mask').setData(EMPTY);applyAll();$('#right').classList.add('hidden');$('#sec').innerHTML='';$('#crumb').innerHTML='';renderAcct();
+  showAuth('login');startSpin();
+}
+async function initAuth(){
+  if(S.set.fbcfg){try{await fbInit();const u=await new Promise(res=>{const un=AUTH.fb.auth.onAuthStateChanged(x=>{un();res(x)})});
+    if(u)return startSession({id:'F:'+u.uid,name:u.email,cloud:true,fbuid:u.uid})}catch(e){toast('Bulut bağlantısı kurulamadı: '+fbErr(e),'e',8000)}}
+  try{const ss=JSON.parse(lsGet('wa_session')||'null');
+    if(ss&&ss.id==='guest')return startSession({id:'guest',name:'Misafir'});
+    if(ss&&ss.id&&ss.id.startsWith('L:')){const users=await idbGet('meta','users')||{};if(users[ss.id.slice(2)])return startSession({id:ss.id,name:users[ss.id.slice(2)].name})}}catch(e){}
+  showAuth('login');
+}
+function startSpin(){if(AUTH.spin||!map)return;AUTH.spin=true;const step=()=>{if(!AUTH.spin)return;const c=map.getCenter();map.jumpTo({center:[c.lng+0.045,c.lat]});AUTH.raf=requestAnimationFrame(step)};AUTH.raf=requestAnimationFrame(step)}
+function stopSpin(){AUTH.spin=false;cancelAnimationFrame(AUTH.raf)}
+
+/* ================= bulut (Firebase, isteğe bağlı) ================= */
+function loadScript(src){return new Promise((res,rej)=>{const el=document.createElement('script');el.src=src;el.onload=res;el.onerror=()=>rej(new Error('Betik yüklenemedi: '+src));document.head.append(el)})}
+function parseFbCfg(t){t=String(t||'');const m=t.match(/firebaseConfig\s*=\s*(\{[\s\S]*?\})/)||t.match(/(\{[\s\S]*\})/);if(!m)throw new Error('Yapılandırma bulunamadı');
+  const js=m[1].replace(/\/\/.*$/gm,'').replace(/([{,]\s*)([A-Za-z_$][\w$]*)\s*:/g,'$1"$2":').replace(/'/g,'"').replace(/,\s*\}/g,'}');
+  const o=JSON.parse(js);if(!o.apiKey||!o.projectId)throw new Error('apiKey veya projectId eksik');return o}
+function fbInit(){if(AUTH.fb)return Promise.resolve();if(AUTH.fbP)return AUTH.fbP;
+  AUTH.fbP=(async()=>{const cfg=parseFbCfg(S.set.fbcfg);const V='10.12.2';
+    await loadScript(`https://www.gstatic.com/firebasejs/${V}/firebase-app-compat.js`);
+    await loadScript(`https://www.gstatic.com/firebasejs/${V}/firebase-auth-compat.js`);
+    await loadScript(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore-compat.js`);
+    if(!firebase.apps.length)firebase.initializeApp(cfg);AUTH.fb={auth:firebase.auth(),db:firebase.firestore()}})();
+  AUTH.fbP.catch(()=>{AUTH.fbP=null});return AUTH.fbP}
+const CHUNK=300000;
+const scRef=id=>AUTH.fb.db.collection('users').doc(AUTH.user.fbuid).collection('scen').doc(id);
+async function cloudPush(data){if(!AUTH.user||!AUTH.user.cloud||!AUTH.fb)return;
+  const str=JSON.stringify(Object.assign({},data,{hist:[]}));const n=Math.max(1,Math.ceil(str.length/CHUNK));const ref=scRef(data.id);
+  const prev=(await ref.get()).data();const b=AUTH.fb.db.batch();
+  for(let i=0;i<n;i++)b.set(ref.collection('p').doc(String(i)),{d:str.slice(i*CHUNK,(i+1)*CHUNK)});
+  if(prev&&prev.n>n)for(let i=n;i<prev.n;i++)b.delete(ref.collection('p').doc(String(i)));
+  b.set(ref,{name:data.name,updated:data.updated||new Date().toISOString(),n,ents:(data.entities||[]).length});await b.commit()}
+async function cloudPull(){await fbInit();const snap=await AUTH.fb.db.collection('users').doc(AUTH.user.fbuid).collection('scen').get();const seen=new Set();
+  for(const d of snap.docs){const m=d.data();seen.add(d.id);const loc=await idbGet('scen',d.id);if(loc&&String(loc.updated||'')>=String(m.updated||''))continue;
+    const ps=await d.ref.collection('p').get();const str=ps.docs.map(x=>[+x.id,x.data().d]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('');
+    try{const o=JSON.parse(str);o.owner=AUTH.user.id;o.hist=(loc&&loc.hist)||[];await idbPut('scen',o.id,o)}catch(e){}}
+  for(const x of await idbAll('scen'))if(x.owner===AUTH.user.id&&!seen.has(x.id)){try{await cloudPush(x)}catch(e){}}}
+async function cloudDelete(id){if(!AUTH.user||!AUTH.user.cloud||!AUTH.fb)return;try{const ref=scRef(id);const ps=await ref.collection('p').get();const b=AUTH.fb.db.batch();ps.docs.forEach(x=>b.delete(x.ref));b.delete(ref);await b.commit()}catch(e){toast('Bulutta silinemedi: '+fbErr(e),'e')}}
+
+/* ================= başlatma ================= */
+async function boot(){
+  await idbOpen();
+  const st=await idbGet('meta','settings');if(st){S.set=Object.assign(clone(DEF_SET),st);S.set.lay=Object.assign(clone(DEF_SET.lay),st.lay||{})}
+  document.documentElement.dataset.theme=S.set.theme;
+  if(!DB.ok)toast('Tarayıcı depolaması (IndexedDB) kullanılamıyor: çalışmalar kalıcı olmayacak. Düzenli dışa aktarın.','e',9000);
+  if(window.innerWidth<820||matchMedia('(pointer:coarse)').matches)document.body.classList.add('lc');
+  if(BAD_PROTO)toast('Sayfa '+location.protocol+' ile açıldı; veri indirme engellenebilir. En iyisi https:// bağlantısından açmak.','w',9000);
+  renderAcct();showAuth('wait');
+  $('#authCard').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();authSubmit()}});
+  buildMap();
+}
+async function boot2(){
+  $('#sZoom').textContent=map.getZoom().toFixed(2);startSpin();
+  await loadCountries();
+  await restoreLoaded();
+  await initAuth();
+}
+boot();
+})();
+</script>
+</body>
+</html>
